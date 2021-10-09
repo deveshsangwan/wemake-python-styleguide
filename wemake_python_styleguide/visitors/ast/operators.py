@@ -6,6 +6,7 @@ from typing_extensions import final
 from wemake_python_styleguide.compat.aliases import TextNodes
 from wemake_python_styleguide.compat.nodes import NamedExpr
 from wemake_python_styleguide.logic import walk
+from wemake_python_styleguide.logic.tree.annotations import is_annotation
 from wemake_python_styleguide.logic.tree.operators import (
     count_unary_operator,
     unwrap_unary_node,
@@ -13,6 +14,7 @@ from wemake_python_styleguide.logic.tree.operators import (
 from wemake_python_styleguide.types import AnyNodes
 from wemake_python_styleguide.violations import consistency
 from wemake_python_styleguide.violations.best_practices import (
+    BitwiseAndBooleanMixupViolation,
     ListMultiplyViolation,
 )
 from wemake_python_styleguide.visitors import base, decorators
@@ -38,14 +40,13 @@ class UselessOperatorsVisitor(base.BaseNodeVisitor):
     }
 
     _meaningless_operations: ClassVar[_MeaninglessOperators] = {
-        # ast.Div is not in the list,
+        # ast.Div and ast.Mod is not in the list,
         # since we have a special violation for it.
         0: (
             ast.Mult,
             ast.Add,
             ast.Sub,
             ast.Pow,
-            ast.Mod,
 
             ast.BitAnd,
             ast.BitOr,
@@ -71,39 +72,22 @@ class UselessOperatorsVisitor(base.BaseNodeVisitor):
     _zero_divisors: ClassVar[AnyNodes] = (
         ast.Div,
         ast.FloorDiv,
+        ast.Mod,
     )
 
     def visit_numbers_and_constants(self, node: _NumbersAndConstants) -> None:
-        """
-        Checks numbers unnecessary operators inside the code.
-
-        Raises:
-            UselessOperatorsViolation
-
-        """
+        """Checks numbers unnecessary operators inside the code."""
         self._check_operator_count(node)
         self.generic_visit(node)
 
     def visit_BinOp(self, node: ast.BinOp) -> None:
-        """
-        Visits binary operators.
-
-        Raises:
-            ZeroDivisionViolation
-
-        """
+        """Visits binary operators."""
         self._check_zero_division(node.op, node.right)
         self._check_useless_math_operator(node.op, node.left, node.right)
         self.generic_visit(node)
 
     def visit_AugAssign(self, node: ast.AugAssign) -> None:
-        """
-        Visits augmented assigns.
-
-        Raises:
-            ZeroDivisionViolation
-
-        """
+        """Visits augmented assigns."""
         self._check_zero_division(node.op, node.value)
         self._check_useless_math_operator(node.op, node.value)
         self.generic_visit(node)
@@ -179,26 +163,14 @@ class WrongMathOperatorVisitor(base.BaseNodeVisitor):
     )
 
     def visit_BinOp(self, node: ast.BinOp) -> None:
-        """
-        Visits binary operations.
-
-        Raises:
-            DoubleMinusOpeationViolation
-
-        """
+        """Visits binary operations."""
         self._check_negation(node.op, node.right)
         self._check_list_multiply(node)
         self._check_string_concat(node.left, node.op, node.right)
         self.generic_visit(node)
 
     def visit_AugAssign(self, node: ast.AugAssign) -> None:
-        """
-        Visits augmented assignes.
-
-        Raises:
-            DoubleMinusOpeationViolation
-
-        """
+        """Visits augmented assigns."""
         self._check_negation(node.op, node.value)
         self._check_string_concat(node.value, node.op)
         self.generic_visit(node)
@@ -259,12 +231,37 @@ class WalrusVisitor(base.BaseNodeVisitor):
         self,
         node: NamedExpr,
     ) -> None:  # pragma: py-lt-38
-        """
-        Disallows walrus ``:=`` operator.
-
-        Raises:
-            WalrusViolation
-
-        """
+        """Disallows walrus ``:=`` operator."""
         self.add_violation(consistency.WalrusViolation(node))
         self.generic_visit(node)
+
+
+@final
+class BitwiseOpVisitor(base.BaseNodeVisitor):
+    """Checks bitwise operations are used correctly."""
+
+    _invalid_nodes: ClassVar[AnyNodes] = (
+        ast.BoolOp,
+        ast.UnaryOp,
+        ast.NameConstant,
+        ast.Compare,
+    )
+
+    def visit_BinOp(self, node: ast.BinOp) -> None:
+        """Finds bad usage of bitwise operation with binary operation."""
+        self._check_logical_bitwise_operator(node)
+        self.generic_visit(node)
+
+    def _check_logical_bitwise_operator(self, node: ast.BinOp) -> None:
+        if not isinstance(node.op, (ast.BitOr, ast.BitAnd)):
+            return
+
+        if isinstance(node.op, ast.BitOr) and is_annotation(node):
+            return  # We allow new styled union types like: `int | None`
+
+        if self._is_bool_like(node.left) or self._is_bool_like(node.right):
+            self.add_violation(BitwiseAndBooleanMixupViolation(node))
+
+    def _is_bool_like(self, node: ast.expr) -> bool:
+        """Checks either side of the Bitwise operation invalid usage."""
+        return isinstance(node, self._invalid_nodes)

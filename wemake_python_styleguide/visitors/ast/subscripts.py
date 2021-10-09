@@ -2,6 +2,7 @@ import ast
 
 from typing_extensions import final
 
+from wemake_python_styleguide.compat.functions import get_slice_expr
 from wemake_python_styleguide.logic import source
 from wemake_python_styleguide.logic.tree import functions, operators, slices
 from wemake_python_styleguide.violations import (
@@ -17,14 +18,9 @@ class SubscriptVisitor(base.BaseNodeVisitor):
     """Checks subscripts used in the code."""
 
     def visit_Subscript(self, node: ast.Subscript) -> None:
-        """
-        Visits subscript.
-
-        Raises:
-            RedundantSubscriptViolation
-
-        """
+        """Visits subscript."""
         self._check_redundant_subscript(node)
+        self._check_slice_assignment(node)
         self.generic_visit(node)
 
     def _check_redundant_subscript(self, node: ast.Subscript) -> None:
@@ -57,6 +53,23 @@ class SubscriptVisitor(base.BaseNodeVisitor):
                 ),
             )
 
+    def _check_slice_assignment(self, node: ast.Subscript) -> None:
+        if not isinstance(node.ctx, ast.Store):
+            return
+
+        subscript_slice_assignment = isinstance(node.slice, ast.Slice)
+
+        slice_expr = get_slice_expr(node)
+        slice_function_assignment = (
+            isinstance(slice_expr, ast.Call) and
+            functions.given_function_called(slice_expr, {'slice'})
+        )
+
+        if subscript_slice_assignment or slice_function_assignment:
+            self.add_violation(
+                consistency.AssignToSliceViolation(node),
+            )
+
     def _is_none(self, component_value: ast.expr) -> bool:
         return (
             isinstance(component_value, ast.NameConstant) and
@@ -75,13 +88,7 @@ class ImplicitDictGetVisitor(base.BaseNodeVisitor):
     """Checks for correct ``.get`` usage in code."""
 
     def visit_If(self, node: ast.If) -> None:
-        """
-        Checks the compares.
-
-        Raises:
-            ImplicitDictGetViolation
-
-        """
+        """Checks the compares."""
         self._check_implicit_get(node)
         self.generic_visit(node)
 
@@ -107,34 +114,22 @@ class CorrectKeyVisitor(base.BaseNodeVisitor):
     """Checks for correct keys usage in your code."""
 
     def visit_Subscript(self, node: ast.Subscript) -> None:
-        """
-        Checks that key usage is correct, without any errors.
-
-        Raises:
-            FloatKeyViolation
-            ImplicitNegativeIndexViolation
-
-        """
+        """Checks that key usage is correct, without any errors."""
         self._check_float_key(node)
         self._check_len_call(node)
         self.generic_visit(node)
 
     def _check_float_key(self, node: ast.Subscript) -> None:
-        is_float_key = (
-            isinstance(node.slice, ast.Index) and
-            self._is_float_key(node.slice)
-        )
-
-        if is_float_key:
+        if self._is_float_key(get_slice_expr(node)):
             self.add_violation(best_practices.FloatKeyViolation(node))
 
     def _check_len_call(self, node: ast.Subscript) -> None:
+        node_slice = get_slice_expr(node)
         is_len_call = (
-            isinstance(node.slice, ast.Index) and
-            isinstance(node.slice.value, ast.BinOp) and
-            isinstance(node.slice.value.op, ast.Sub) and
+            isinstance(node_slice, ast.BinOp) and
+            isinstance(node_slice.op, ast.Sub) and
             self._is_wrong_len(
-                node.slice.value,
+                node_slice,
                 source.node_to_string(node.value),
             )
         )
@@ -151,8 +146,8 @@ class CorrectKeyVisitor(base.BaseNodeVisitor):
             source.node_to_string(node.left.args[0]) == element
         )
 
-    def _is_float_key(self, node: ast.Index) -> bool:
-        real_node = operators.unwrap_unary_node(node.value)
+    def _is_float_key(self, node: ast.expr) -> bool:
+        real_node = operators.unwrap_unary_node(node)
         return (
             isinstance(real_node, ast.Num) and
             isinstance(real_node.n, float)

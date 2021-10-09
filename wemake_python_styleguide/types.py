@@ -61,6 +61,9 @@ AnyFor = Union[ast.For, ast.AsyncFor]
 #: In case we need to work with any loop: sync, async, and while.
 AnyLoop = Union[AnyFor, ast.While]
 
+#: This is how you can define a variable in Python.
+AnyVariableDef = Union[ast.Name, ast.Attribute, ast.ExceptHandler]
+
 #: All different comprehension types in one place.
 AnyComprehension = Union[
     ast.ListComp,
@@ -72,18 +75,8 @@ AnyComprehension = Union[
 #: In cases we need to work with both sync and async context managers.
 AnyWith = Union[ast.With, ast.AsyncWith]
 
-#: Tuple of AST node types for declarative syntax.
-AnyNodes = Tuple[Type[ast.AST], ...]
-
 #: When we search for assign elements, we also need typed assign.
 AnyAssign = Union[ast.Assign, ast.AnnAssign]
-
-#: That's how we define context of operations.
-ContextNodes = Union[
-    ast.Module,
-    ast.ClassDef,
-    AnyFunctionDef,
-]
 
 #: In cases we need to work with both access types.
 AnyAccess = Union[
@@ -91,8 +84,25 @@ AnyAccess = Union[
     ast.Subscript,
 ]
 
+#: In case we need to handle types that can be chained.
+AnyChainable = Union[
+    ast.Attribute,
+    ast.Subscript,
+    ast.Call,
+]
+
+#: Tuple of AST node types for declarative syntax.
+AnyNodes = Tuple[Type[ast.AST], ...]
+
 #: We use this type to work with any text-like values. Related to `AnyText`.
 AnyTextPrimitive = Union[str, bytes]
+
+#: That's how we define context of operations.
+ContextNodes = Union[
+    ast.Module,
+    ast.ClassDef,
+    AnyFunctionDef,
+]
 
 #: Flake8 API format to return error messages.
 CheckResult = Tuple[int, int, str, type]
@@ -107,13 +117,16 @@ class ConfigurationOptions(Protocol):
     It uses structural sub-typing, and does not represent any kind of a real
     class or structure.
 
-    We use ``@property`` decorator here instread of regular attributes,
+    We use ``@property`` decorator here instead of regular attributes,
     because we need to explicitly mark these atrtibutes as read-only.
 
     See also:
         https://mypy.readthedocs.io/en/latest/protocols.html
 
     """
+
+    def __hash__(self) -> int:
+        """We need these options to be hashable."""
 
     # General:
     @property
@@ -134,6 +147,10 @@ class ConfigurationOptions(Protocol):
 
     @property
     def nested_classes_whitelist(self) -> Tuple[str, ...]:
+        ...
+
+    @property
+    def forbidden_inline_ignore(self) -> Tuple[str, ...]:
         ...
 
     @property
@@ -223,6 +240,10 @@ class ConfigurationOptions(Protocol):
 
     @property
     def max_attributes(self) -> int:
+        ...
+
+    @property
+    def max_raises(self) -> int:
         ...
 
     @property

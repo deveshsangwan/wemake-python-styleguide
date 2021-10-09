@@ -13,7 +13,7 @@ But, you still can do several things to integrate this linter step by step:
 2. Per-file ignore complexity checks that are failing for your project.
    Sometimes it is possible to rewrite several parts of your code,
    but generally complexity rules are the hardest to fix.
-3. Use `boy scout rule <https://deviq.com/boy-scout-rule/>`_: always leave
+3. Use `boy scout rule <https://deviq.com/principles/boy-scout-rule>`_: always leave
    your code better than you found it.
 
 To make sure "boy scout rule" works we officially support ``--diff`` mode.
@@ -46,7 +46,7 @@ Imagine that we have this old and very big class (like 1000 lines of code):
       def method_we_need_to_touch(self):
           return
 
-Of course, it won't make its way trough our linter.
+Of course, it won't make its way through our linter.
 And you obviously do not want to refactor 1000s lines of code
 just to make a simple fix to ``method_we_need_to_touch``.
 

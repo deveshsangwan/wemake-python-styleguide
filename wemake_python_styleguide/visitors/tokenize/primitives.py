@@ -3,10 +3,10 @@ import tokenize
 from typing import ClassVar, FrozenSet, Optional
 from typing.re import Pattern
 
-from flake8_quotes.docstring_detection import get_docstring_tokens
 from typing_extensions import final
 
-from wemake_python_styleguide.logic.tokens import (
+from wemake_python_styleguide.logic.tokens.strings import (
+    get_docstring_tokens,
     has_triple_string_quotes,
     split_prefixes,
 )
@@ -38,7 +38,7 @@ class WrongNumberTokenVisitor(BaseTokenVisitor):
         r'^[0-9]*\.[0-9]+0+$',
     )
 
-    _positive_exponent_pattens: ClassVar[Pattern] = re.compile(
+    _positive_exponent_patterns: ClassVar[Pattern] = re.compile(
         r'^[0-9\.]+e\+', re.IGNORECASE | re.ASCII,
     )
 
@@ -56,18 +56,8 @@ class WrongNumberTokenVisitor(BaseTokenVisitor):
         """
         Checks number declarations.
 
-        Raises:
-            UnderscoredNumberViolation
-            PartialFloatViolation
-            BadNumberSuffixViolation
-            BadComplexNumberSuffixViolation
-            NumberWithMeaninglessZeroViolation
-            PositiveExponentViolation
-            FloatZeroViolation
-
         Regressions:
         https://github.com/wemake-services/wemake-python-styleguide/issues/557
-
         """
         self._check_complex_suffix(token)
         self._check_underscored_number(token)
@@ -115,7 +105,7 @@ class WrongNumberTokenVisitor(BaseTokenVisitor):
                 ),
             )
 
-        if self._positive_exponent_pattens.match(token.string):
+        if self._positive_exponent_patterns.match(token.string):
             self.add_violation(
                 consistency.PositiveExponentViolation(
                     token,
@@ -155,7 +145,7 @@ class WrongStringTokenVisitor(BaseTokenVisitor):
         'u', 'U', 'N',
     ))
 
-    _implicit_raw_strigns: ClassVar[Pattern] = re.compile(r'\\{2}.+')
+    _implicit_raw_strings: ClassVar[Pattern] = re.compile(r'\\{2}.+')
 
     def __init__(self, *args, **kwargs) -> None:
         """Initializes new visitor and saves all docstrings."""
@@ -169,18 +159,12 @@ class WrongStringTokenVisitor(BaseTokenVisitor):
         ``u`` can only be the only prefix.
         You cannot combine it with ``r``, ``b``, or ``f``.
         Since it will raise a ``SyntaxError`` while parsing.
-
-        Raises:
-            UnicodeStringViolation
-            WrongMultilineStringViolation
-            ImplicitRawStringViolation
-            WrongUnicodeEscapeViolation
-
         """
         self._check_correct_multiline(token)
         self._check_string_modifiers(token)
         self._check_implicit_raw_string(token)
         self._check_wrong_unicode_escape(token)
+        self._check_unnecessary_raw_string(token)
 
     def _check_correct_multiline(self, token: tokenize.TokenInfo) -> None:
         _, string_def = split_prefixes(token.string)
@@ -212,7 +196,7 @@ class WrongStringTokenVisitor(BaseTokenVisitor):
         if 'r' in modifiers.lower():
             return
 
-        if self._implicit_raw_strigns.search(_replace_braces(string_def)):
+        if self._implicit_raw_strings.search(_replace_braces(string_def)):
             self.add_violation(
                 consistency.ImplicitRawStringViolation(
                     token,
@@ -241,6 +225,14 @@ class WrongStringTokenVisitor(BaseTokenVisitor):
             # character can never be the start of a new backslash escape.
             index += 2
 
+    def _check_unnecessary_raw_string(self, token: tokenize.TokenInfo) -> None:
+        modifiers, string_def = split_prefixes(token.string)
+
+        if 'r' in modifiers.lower() and '\\' not in string_def:
+            self.add_violation(
+                consistency.RawStringNotNeededViolation(token, text=string_def),
+            )
+
 
 @final
 class WrongStringConcatenationVisitor(BaseTokenVisitor):
@@ -259,13 +251,7 @@ class WrongStringConcatenationVisitor(BaseTokenVisitor):
         self._previous_token: Optional[tokenize.TokenInfo] = None
 
     def visit(self, token: tokenize.TokenInfo) -> None:
-        """
-        Ensures that all string are concatenated as we allow.
-
-        Raises:
-            ImplicitStringConcatenationViolation
-
-        """
+        """Ensures that all string are concatenated as we allow."""
         self._check_concatenation(token)
 
     def _check_concatenation(self, token: tokenize.TokenInfo) -> None:

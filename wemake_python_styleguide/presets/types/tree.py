@@ -1,6 +1,6 @@
 from typing_extensions import Final
 
-from wemake_python_styleguide.presets.topics import complexity
+from wemake_python_styleguide.presets.topics import complexity, naming
 from wemake_python_styleguide.visitors.ast import (  # noqa: WPS235
     annotations,
     attributes,
@@ -9,6 +9,7 @@ from wemake_python_styleguide.visitors.ast import (  # noqa: WPS235
     classes,
     compares,
     conditions,
+    decorators,
     exceptions,
     functions,
     imports,
@@ -16,8 +17,8 @@ from wemake_python_styleguide.visitors.ast import (  # noqa: WPS235
     keywords,
     loops,
     modules,
-    naming,
     operators,
+    redundancy,
     statements,
     subscripts,
 )
@@ -51,9 +52,10 @@ PRESET: Final = (
     functions.WrongFunctionCallVisitor,
     functions.FunctionDefinitionVisitor,
     functions.UselessLambdaDefinitionVisitor,
-    functions.WrongFunctionCallContextVisitior,
+    functions.WrongFunctionCallContextVisitor,
     functions.UnnecessaryLiteralsVisitor,
-    functions.PositionalOnlyArgumentsVisitor,
+    functions.FunctionSignatureVisitor,
+    functions.FloatingNanCallVisitor,
 
     exceptions.WrongTryExceptVisitor,
     exceptions.NestedTryBlocksVisitor,
@@ -61,20 +63,16 @@ PRESET: Final = (
 
     imports.WrongImportVisitor,
 
-    naming.WrongNameVisitor,
-    naming.WrongModuleMetadataVisitor,
-    naming.WrongVariableAssignmentVisitor,
-    naming.UnusedVariableUsageVisitor,
-    naming.UnusedVaribaleDefinitionVisitor,
-
     builtins.WrongNumberVisitor,
     builtins.WrongStringVisitor,
+    builtins.WrongFormatStringVisitor,
     builtins.WrongAssignmentVisitor,
     builtins.WrongCollectionVisitor,
 
     operators.UselessOperatorsVisitor,
     operators.WrongMathOperatorVisitor,
     operators.WalrusVisitor,
+    operators.BitwiseOpVisitor,
 
     compares.WrongConditionalVisitor,
     compares.CompareSanityVisitor,
@@ -82,26 +80,21 @@ PRESET: Final = (
     compares.UnaryCompareVisitor,
     compares.WrongConstantCompareVisitor,
     compares.InCompareSanityVisitor,
+    compares.WrongFloatComplexCompareVisitor,
 
     conditions.IfStatementVisitor,
     conditions.BooleanConditionVisitor,
     conditions.ImplicitBoolPatternsVisitor,
+    conditions.UselessElseVisitor,
 
     iterables.IterableUnpackingVisitor,
 
-    # Classes:
     classes.WrongClassVisitor,
     classes.WrongMethodVisitor,
     classes.WrongSlotsVisitor,
     classes.ClassAttributeVisitor,
     classes.ClassMethodOrderVisitor,
 
-    # Modules:
-    modules.EmptyModuleContentsVisitor,
-    modules.MagicModuleFunctionsVisitor,
-    modules.ModuleConstantsVisitor,
-
-    # Blocks:
     blocks.BlockVariableVisitor,
     blocks.AfterBlockVariablesVisitor,
 
@@ -109,6 +102,16 @@ PRESET: Final = (
     subscripts.ImplicitDictGetVisitor,
     subscripts.CorrectKeyVisitor,
 
-    # Complexity:
+    decorators.WrongDecoratorVisitor,
+
+    redundancy.RedundantEnumerateVisitor,
+
+    # Modules:
+    modules.EmptyModuleContentsVisitor,
+    modules.MagicModuleFunctionsVisitor,
+    modules.ModuleConstantsVisitor,
+
+    # Topics:
     *complexity.PRESET,
+    *naming.PRESET,
 )

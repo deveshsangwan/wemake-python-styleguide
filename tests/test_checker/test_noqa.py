@@ -13,12 +13,16 @@ Docs: https://wemake-python-stylegui.de/en/latest/pages/api/contributing.html
 
 import re
 import subprocess
+import sys
 import types
 from collections import Counter
 
 import pytest
 
-from wemake_python_styleguide.compat.constants import PY38
+# Versions for different version-specific fixtures.
+_PY_OLD = sys.version_info < (3, 8)
+_PY38 = (3, 8) <= sys.version_info < (3, 9)
+_PY39 = (3, 9) <= sys.version_info < (3, 10)
 
 #: Used to find violations' codes in output.
 ERROR_PATTERN = re.compile(r'(WPS\d{3})')
@@ -37,17 +41,18 @@ IGNORED_VIOLATIONS = (
 
 #: Number and count of violations that would be raised.
 VERSION_SPECIFIC = types.MappingProxyType({
-    'WPS216': 1,
-    'WPS224': 1,
+    'WPS216': int(not _PY39),
+    'WPS224': int(not _PY39),
 
-    'WPS307': 1,
+    'WPS307': int(not _PY39),
     'WPS332': 0,  # TODO: pyflakes fails at `:=` at the moment
 
-    'WPS416': int(not PY38),  # only works for `< python3.8`
-    'WPS451': int(PY38),  # only works for `>= python3.8`
-    'WPS452': int(PY38),  # only works for `>= python3.8`
+    'WPS416': int(_PY_OLD),  # only works for `< python3.8`
+    'WPS451': int(_PY38),  # only works for `== python3.8`
+    'WPS452': int(_PY38),  # only works for `== python3.8`
+    'WPS466': int(_PY39),  # only works for `== python3.9`
 
-    'WPS602': 2,
+    'WPS602': 2 * int(not _PY39),
 })
 
 #: Number and count of violations that would be raised.
@@ -107,13 +112,15 @@ SHOULD_BE_RAISED = types.MappingProxyType({
     'WPS234': 1,
     'WPS235': 1,
     'WPS236': 1,
+    'WPS237': 1,
+    'WPS238': 1,
 
     'WPS300': 1,
     'WPS301': 1,
     'WPS302': 1,
     'WPS303': 1,
     'WPS304': 1,
-    'WPS305': 1,
+    'WPS305': 2,
     'WPS306': 2,
     'WPS307': 0,  # defined in version specific table.
     'WPS308': 1,
@@ -132,7 +139,7 @@ SHOULD_BE_RAISED = types.MappingProxyType({
     'WPS321': 1,
     'WPS322': 1,
     'WPS323': 1,
-    'WPS324': 1,
+    'WPS324': 2,
     'WPS325': 1,
     'WPS326': 1,
     'WPS327': 1,
@@ -167,6 +174,10 @@ SHOULD_BE_RAISED = types.MappingProxyType({
     'WPS356': 1,
     'WPS357': 0,  # logically unacceptable.
     'WPS358': 1,
+    'WPS359': 1,
+    'WPS360': 1,
+    'WPS361': 1,
+    'WPS362': 2,
 
     'WPS400': 0,  # defined in ignored violations.
     'WPS401': 0,  # logically unacceptable.
@@ -222,11 +233,26 @@ SHOULD_BE_RAISED = types.MappingProxyType({
     'WPS451': 0,  # defined in version specific table.
     'WPS452': 1,  # also defined in version specific table.
     'WPS453': 0,
+    'WPS454': 1,
+    'WPS455': 1,
+    'WPS456': 1,
+    'WPS457': 1,
+    'WPS458': 1,
+    'WPS459': 1,
+    'WPS460': 1,
+    'WPS461': 0,  # logically unacceptable.
+    'WPS462': 1,
+    'WPS463': 1,
+    'WPS464': 0,  # logically unacceptable.
+    'WPS465': 1,
+    'WPS466': 0,  # defined in version specific table.
+    'WPS467': 1,
+    'WPS468': 2,
 
     'WPS500': 1,
     'WPS501': 1,
     'WPS502': 2,
-    'WPS503': 1,
+    'WPS503': 2,
     'WPS504': 1,
     'WPS505': 1,
     'WPS506': 1,
@@ -254,6 +280,7 @@ SHOULD_BE_RAISED = types.MappingProxyType({
     'WPS528': 1,
     'WPS529': 1,
     'WPS530': 1,
+    'WPS531': 1,
 
     'WPS600': 1,
     'WPS601': 1,
@@ -269,6 +296,8 @@ SHOULD_BE_RAISED = types.MappingProxyType({
     'WPS611': 1,
     'WPS612': 1,
     'WPS613': 1,
+    'WPS614': 1,
+    'WPS615': 2,
 })
 
 # Violations which may be tweaked by `i_control_code` option:
@@ -284,7 +313,8 @@ def _assert_errors_count_in_output(
     output,
     errors,
     all_violations,
-    total=True,
+    *,
+    total: bool = True,
 ):
     found_errors = Counter(
         (match.group(0) for match in ERROR_PATTERN.finditer(output)),
@@ -315,13 +345,19 @@ def test_codes(all_violations):
         'noqa_pre38.py',
         VERSION_SPECIFIC,
         0,
-        marks=pytest.mark.skipif(PY38, reason='ast changes on 3.8'),
+        marks=pytest.mark.skipif(not _PY_OLD, reason='ast changes on 3.8'),
     ),
     pytest.param(
         'noqa38.py',
         VERSION_SPECIFIC,
         0,
-        marks=pytest.mark.skipif(not PY38, reason='ast changes on 3.8'),
+        marks=pytest.mark.skipif(not _PY38, reason='ast changes on 3.8'),
+    ),
+    pytest.param(
+        'noqa39.py',
+        VERSION_SPECIFIC,
+        0,
+        marks=pytest.mark.skipif(not _PY39, reason='ast changes on 3.9'),
     ),
 ])
 def test_noqa_fixture_disabled(
@@ -350,7 +386,12 @@ def test_noqa_fixture_disabled(
     )
     stdout, _ = process.communicate()
 
-    _assert_errors_count_in_output(stdout, violations, all_violations, total)
+    _assert_errors_count_in_output(
+        stdout,
+        violations,
+        all_violations,
+        total=total,
+    )
 
 
 def test_noqa_fixture_disabled_no_control(

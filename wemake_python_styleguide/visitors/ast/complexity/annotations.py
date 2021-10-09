@@ -4,7 +4,7 @@ from typing import List
 from typing_extensions import final
 
 from wemake_python_styleguide.logic.complexity.annotations import (
-    get_annotation_compexity,
+    get_annotation_complexity,
 )
 from wemake_python_styleguide.logic.tree.functions import get_all_arguments
 from wemake_python_styleguide.types import AnyFunctionDef
@@ -24,24 +24,12 @@ class AnnotationComplexityVisitor(BaseNodeVisitor):
     """Ensures that annotations are used correctly."""
 
     def visit_any_function(self, node: AnyFunctionDef) -> None:
-        """
-        Checks return type annotations.
-
-        Raises:
-            TooComplexAnnotationViolation
-
-        """
+        """Checks return type annotations."""
         self._check_function_annotations_complexity(node)
         self.generic_visit(node)
 
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
-        """
-        Check assignment annotation.
-
-        Raises:
-            TooComplexAnnotationViolation
-
-        """
+        """Check assignment annotation."""
         self._check_annotations_complexity(node, [node.annotation])
         self.generic_visit(node)
 
@@ -64,7 +52,7 @@ class AnnotationComplexityVisitor(BaseNodeVisitor):
     ) -> None:
         max_complexity = self.options.max_annotation_complexity
         for annotation in annotations:
-            complexity = get_annotation_compexity(annotation)
+            complexity = get_annotation_complexity(annotation)
             if complexity > max_complexity:
                 self.add_violation(
                     TooComplexAnnotationViolation(

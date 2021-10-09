@@ -1,18 +1,18 @@
 # This file is used to setup env
 # to generate documentation.
 
-sphinx==3.1.2
-sphinx_autodoc_typehints==1.11.0
-sphinxcontrib-mermaid==0.4.0
-recommonmark==0.6.0
-m2r==0.2.1
-added-value==0.14.2
-tomlkit==0.7.0
-docutils==0.16
+sphinx==4.2.0
+sphinx_autodoc_typehints==1.12.0
+sphinxcontrib-mermaid==0.7.1
+recommonmark==0.7.1
+m2r2==0.3.1
+added-value==0.20.0
+tomlkit==0.7.2
+docutils==0.17.1
 
 # Dependencies of our linter that should be documented,
 # other dependencies are just ignored or
 # goes to `autodoc_mock_imports` in `conf.py`:
-flake8==3.8.3
-typing-extensions==3.7.4.3
-attrs==20.1.0
+flake8==3.9.2
+typing-extensions==3.10.0.2
+attrs==21.2.0

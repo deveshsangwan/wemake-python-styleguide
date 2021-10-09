@@ -3,7 +3,7 @@ import pytest
 from wemake_python_styleguide.violations.best_practices import (
     ReassigningVariableToItselfViolation,
 )
-from wemake_python_styleguide.visitors.ast.naming import (
+from wemake_python_styleguide.visitors.ast.naming.variables import (
     WrongVariableAssignmentVisitor,
 )
 
@@ -56,6 +56,39 @@ z = 3
 x, *y = z, x, y
 """
 
+# regression 1812
+# https://github.com/wemake-services/wemake-python-styleguide/issues/1812
+right_parts_unused1 = 'x, _ = some()'
+right_parts_unused2 = 'x, _, _ = some()'
+right_parts_unused3 = '_, x, _ = some()'
+right_parts_unused4 = '_, _, x = some()'
+
+# regression 1827
+right_class_reassignment = """
+MyValue = 1
+
+class MyClass(object):
+    MyValue = MyValue
+"""
+
+# regression 1807
+right_tuplelize1 = 'my_var = (my_var,)'
+right_tuplelize2 = 'my_var = (other,)'
+right_tuplelize3 = 'my_var = (my_var, my_var)'
+right_tuplelize4 = 'my_var = (my_var, other)'
+right_tuplelize5 = 'my_var = (other, my_var)'
+
+# regression 1874
+right_swap1 = 'dx, dy = -dy, dx'
+right_swap2 = 'dy, dx = dx, -dy'
+right_swap3 = 'dx, dy = --dy, dx'
+right_swap4 = 'dx, dy = +dy, -dx'
+right_swap5 = 'dx, dy = dy, dx'
+right_swap6 = 'dy, dx = dx, dy'
+
+right_unary1 = 'a = not a'
+right_unary2 = 'a = -a'
+
 # Wrong:
 
 wrong_fragment = """
@@ -105,6 +138,9 @@ z = 3
 x, y, z = x, z, y
 """
 
+# regression 1812
+wrong_parts_unused1 = 'x, _num, _num = some()'
+
 # Double wrong:
 
 wrong_fragment_tuple_assignment = """
@@ -146,6 +182,7 @@ x, y, z = x, y, z
     wrong_fragment_other_assignment,
     wrong_fragment_typed_other_assignment,
     wrong_fragment_mixed_tuple_assignment,
+    wrong_parts_unused1,
 ])
 def test_self_variable_reassignment(
     assert_errors,
@@ -216,6 +253,24 @@ def test_self_variable_reassignment_triple(
     right_star_assignment1,
     right_star_assignment2,
     right_star_assignment3,
+    right_parts_unused1,
+    right_parts_unused2,
+    right_parts_unused3,
+    right_parts_unused4,
+    right_class_reassignment,
+    right_tuplelize1,
+    right_tuplelize2,
+    right_tuplelize3,
+    right_tuplelize4,
+    right_tuplelize5,
+    right_swap1,
+    right_swap2,
+    right_swap3,
+    right_swap4,
+    right_swap5,
+    right_swap6,
+    right_unary1,
+    right_unary2,
 ])
 def test_correct_variable_reassignment(
     assert_errors,

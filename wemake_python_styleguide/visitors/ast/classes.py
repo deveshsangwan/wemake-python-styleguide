@@ -36,20 +36,11 @@ class WrongClassVisitor(base.BaseNodeVisitor):
     )
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        """
-        Checking class definitions.
-
-        Raises:
-            RequiredBaseClassViolation
-            ObjectInBaseClassesListViolation
-            WrongBaseClassViolation
-            WrongClassBodyContentViolation
-            BuiltinSubclassViolation
-
-        """
+        """Checking class definitions."""
         self._check_base_classes_count(node)
         self._check_base_classes(node)
         self._check_wrong_body_nodes(node)
+        self._check_getters_setters_methods(node)
         self.generic_visit(node)
 
     def _check_base_classes_count(self, node: ast.ClassDef) -> None:
@@ -115,6 +106,30 @@ class WrongClassVisitor(base.BaseNodeVisitor):
             return len(subscripts) == 1 and correct_items
         return False
 
+    def _check_getters_setters_methods(self, node: ast.ClassDef) -> None:
+        class_attributes, instance_attributes = classes.get_attributes(
+            node,
+            include_annotated=True,
+        )
+        flat_class_attributes = name_nodes.flat_variable_names(class_attributes)
+
+        attributes_stripped = {
+            class_attribute.lstrip(constants.UNUSED_PLACEHOLDER)
+            for class_attribute in flat_class_attributes
+        }.union({
+            instance.attr.lstrip(constants.UNUSED_PLACEHOLDER)
+            for instance in instance_attributes
+        })
+
+        for method in classes.find_getters_and_setters(node):
+            if method.name[classes.GETTER_LENGTH:] in attributes_stripped:
+                self.add_violation(
+                    oop.UnpythonicGetterSetterViolation(
+                        method,
+                        text=method.name,
+                    ),
+                )
+
 
 @final
 @decorators.alias('visit_any_function', (
@@ -129,18 +144,7 @@ class WrongMethodVisitor(base.BaseNodeVisitor):
     ))
 
     def visit_any_function(self, node: types.AnyFunctionDef) -> None:
-        """
-        Checking class methods: async and regular.
-
-        Raises:
-            StaticMethodViolation
-            BadMagicMethodViolation
-            YieldMagicMethodViolation
-            MethodWithoutArgumentsViolation
-            AsyncMagicMethodViolation
-            UselessOverwrittenMethodViolation
-
-        """
+        """Checking class methods: async and regular."""
         self._check_decorators(node)
         self._check_bound_methods(node)
         self._check_method_contents(node)
@@ -265,13 +269,7 @@ class WrongSlotsVisitor(base.BaseNodeVisitor):
     )
 
     def visit_any_assign(self, node: types.AnyAssign) -> None:
-        """
-        Checks all assigns that have correct context.
-
-        Raises:
-            WrongSlotsViolation
-
-        """
+        """Checks all assigns that have correct context."""
         self._check_slots(node)
         self.generic_visit(node)
 
@@ -334,18 +332,15 @@ class ClassAttributeVisitor(base.BaseNodeVisitor):
     """Finds incorrect class attributes."""
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        """
-        Checks that class attributes are correct.
-
-        Raises:
-            ShadowedClassAttributeViolation
-
-        """
+        """Checks that class attributes are correct."""
         self._check_attributes_shadowing(node)
         self.generic_visit(node)
 
     def _check_attributes_shadowing(self, node: ast.ClassDef) -> None:
-        class_attributes, instance_attributes = classes.get_attributes(node)
+        class_attributes, instance_attributes = classes.get_attributes(
+            node,
+            include_annotated=False,
+        )
         class_attribute_names = set(
             name_nodes.flat_variable_names(class_attributes),
         )
@@ -365,13 +360,7 @@ class ClassMethodOrderVisitor(base.BaseNodeVisitor):
     """Checks that all methods inside the class are ordered correctly."""
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        """
-        Ensures that class has correct method order.
-
-        Raises:
-            WrongMethodOrderViolation
-
-        """
+        """Ensures that class has correct methods order."""
         self._check_method_order(node)
         self.generic_visit(node)
 
@@ -380,7 +369,7 @@ class ClassMethodOrderVisitor(base.BaseNodeVisitor):
 
         for subnode in ast.walk(node):
             if isinstance(subnode, FunctionNodes):
-                if nodes.get_context(subnode) == node:
+                if nodes.get_context(subnode) is node:
                     method_nodes.append(subnode.name)
 
         ideal = sorted(method_nodes, key=self._ideal_order, reverse=True)

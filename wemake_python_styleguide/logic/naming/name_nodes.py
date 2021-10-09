@@ -66,19 +66,19 @@ def get_variables_from_node(node: ast.AST) -> List[str]:
     Can be used with any nodes that operate with ``ast.Name`` or ``ast.Tuple``
     as targets for the assignment.
 
-    Can be used with nodes like ``ast.Assign``, ``ast.Tuple``, ``ast.For``,
-    ``ast.With``, etc.
+    Can be used with nodes like
+    ``ast.Assign``, ``ast.Tuple``, ``ast.For``, ``ast.With``, etc.
     """
     names: List[str] = []
     naive_attempt = extract_name(node)
 
     if naive_attempt:
         names.append(naive_attempt)
-    elif isinstance(node, ast.Tuple):
+    elif isinstance(node, ast.Tuple) and len(node.elts) > 1:
+        # If tuple has just a single variable, we want to ignore it:
+        # like `x = (x,)`
         for subnode in node.elts:
-            extracted_name = get_variables_from_node(subnode)
-            if extracted_name:
-                names.extend(extracted_name)
+            names.extend(get_variables_from_node(subnode))
     return names
 
 
@@ -88,7 +88,7 @@ def extract_name(node: ast.AST) -> Optional[str]:
 
     Is used to get name from node in case it is ``ast.Name``.
 
-    Should not be used direclty with assigns,
+    Should not be used directly with assigns,
     use safer :py:`~get_assign_names` function.
 
     Example:
@@ -100,7 +100,9 @@ def extract_name(node: ast.AST) -> Optional[str]:
 
     """
     if isinstance(node, ast.Starred):
-        node = node.value
+        return extract_name(node.value)
+    if isinstance(node, ast.UnaryOp):
+        return extract_name(node.operand)
     if isinstance(node, ast.Name):
         return node.id
     return None

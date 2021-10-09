@@ -1,12 +1,12 @@
 """
 These checks ensure that you follow the best practices.
 
-The source for these best practices are inside countless hours
+The source for these best practices is countless hours
 we have spent debugging software or reviewing it.
 
 How do we find inspiration for new rules?
-We find some ugly code during code reviews and audits.
-Then we forbid to use those code forever.
+We find some ugly code during code reviews and audits,
+then we forbid the use of code like it forever.
 
 .. currentmodule:: wemake_python_styleguide.violations.best_practices
 
@@ -25,7 +25,7 @@ Summary
    ContextManagerVariableDefinitionViolation
    MutableModuleConstantViolation
    SameElementsInConditionViolation
-   HeterogenousCompareViolation
+   HeterogeneousCompareViolation
    WrongModuleMetadataViolation
    EmptyModuleViolation
    InitModuleHasLogicViolation
@@ -70,6 +70,21 @@ Summary
    PositionalOnlyArgumentsViolation
    LoopControlFinallyViolation
    ShebangViolation
+   BaseExceptionRaiseViolation
+   NonTrivialExceptViolation
+   FloatingNanViolation
+   InfiniteWhileLoopViolation
+   ImportCollisionViolation
+   FloatComplexCompareViolation
+   SingleElementDestructuringViolation
+   ForbiddenInlineIgnoreViolation
+   WrongMultilineStringUseViolation
+   GetterWithoutReturnViolation
+   EmptyCommentViolation
+   BitwiseAndBooleanMixupViolation
+   NewStyledDecoratorViolation
+   BareRaiseViolation
+   RedundantEnumerateViolation
 
 Best practices
 --------------
@@ -83,7 +98,7 @@ Best practices
 .. autoclass:: ContextManagerVariableDefinitionViolation
 .. autoclass:: MutableModuleConstantViolation
 .. autoclass:: SameElementsInConditionViolation
-.. autoclass:: HeterogenousCompareViolation
+.. autoclass:: HeterogeneousCompareViolation
 .. autoclass:: WrongModuleMetadataViolation
 .. autoclass:: EmptyModuleViolation
 .. autoclass:: InitModuleHasLogicViolation
@@ -128,6 +143,21 @@ Best practices
 .. autoclass:: PositionalOnlyArgumentsViolation
 .. autoclass:: LoopControlFinallyViolation
 .. autoclass:: ShebangViolation
+.. autoclass:: BaseExceptionRaiseViolation
+.. autoclass:: NonTrivialExceptViolation
+.. autoclass:: FloatingNanViolation
+.. autoclass:: InfiniteWhileLoopViolation
+.. autoclass:: ImportCollisionViolation
+.. autoclass:: FloatComplexCompareViolation
+.. autoclass:: SingleElementDestructuringViolation
+.. autoclass:: ForbiddenInlineIgnoreViolation
+.. autoclass:: WrongMultilineStringUseViolation
+.. autoclass:: GetterWithoutReturnViolation
+.. autoclass:: EmptyCommentViolation
+.. autoclass:: BitwiseAndBooleanMixupViolation
+.. autoclass:: NewStyledDecoratorViolation
+.. autoclass:: BareRaiseViolation
+.. autoclass:: RedundantEnumerateViolation
 
 """
 
@@ -143,9 +173,9 @@ from wemake_python_styleguide.violations.base import (
 @final
 class WrongMagicCommentViolation(SimpleViolation):
     """
-    Restricts to use various control (such as magic) comments.
+    Restrict various control (such as magic) comments.
 
-    We do not allow to use:
+    We do not allow:
 
     1. ``# noqa`` comment without specified violations
     2. ``# type: some_type`` comments to specify a type for ``typed_ast``
@@ -154,16 +184,16 @@ class WrongMagicCommentViolation(SimpleViolation):
     so it cannot be locally ignored.
 
     Reasoning:
-        We cover several different use-cases in a single rule.
+        We cover several use-cases in a single rule.
         ``# noqa`` comment is restricted because it can hide other violations.
-        ``# type: some_type`` comment is restricted because we can already use type annotations instead.
+        ``# type: some_type`` comment is restricted because we can use type annotations instead.
 
     Solution:
         Use ``# noqa`` comments with specified error types.
         Use type annotations to specify types.
 
-    We still allow using ``# type: ignore`` comment.
-    Since sometimes it is required.
+    We still allow using ``# type: ignore`` comment,
+    since sometimes it is required.
 
     Example::
 
@@ -191,15 +221,15 @@ class WrongMagicCommentViolation(SimpleViolation):
 @final
 class WrongDocCommentViolation(TokenizeViolation):
     """
-    Forbids to use empty doc comments (``#:``).
+    Forbid empty doc comments (``#:``).
 
     Reasoning:
-        Doc comments are used to provide documentation.
-        But supplying empty doc comments breaks this use-case.
+        Doc comments are used to provide documentation
+        but supplying empty doc comments breaks this use-case.
         It is unclear why they can be used with no contents.
 
     Solution:
-        Add some documentation to this comment. Or remove it.
+        Add some documentation to this comment or remove it.
 
     Empty doc comments are not caught by the default ``pycodestyle`` checks.
 
@@ -224,12 +254,12 @@ class WrongDocCommentViolation(TokenizeViolation):
 @final
 class OveruseOfNoqaCommentViolation(SimpleViolation):
     """
-    Forbids to use too many ``# noqa`` comments.
+    Forbid too many ``# noqa`` comments.
 
-    We count it on a per-module basis.
+    We count them on a per-module basis.
 
     Reasoning:
-        Having too many ``# noqa`` comments make your code
+        Having too many ``# noqa`` comments makes your code
         less readable and indicates that there's something
         wrong with it.
 
@@ -253,20 +283,20 @@ class OveruseOfNoqaCommentViolation(SimpleViolation):
 @final
 class OveruseOfNoCoverCommentViolation(SimpleViolation):
     """
-    Forbids to use too many ``# pragma: no cover`` comments.
+    Forbid too many ``# pragma: no cover`` comments.
 
-    We count it on a per-module basis.
+    We count them on a per-module basis.
     We use :str:`wemake_python_styleguide.constants.MAX_NO_COVER_COMMENTS`
     as a default value.
 
     Reasoning:
         Having too many ``# pragma: no cover`` comments
-        indicates that there's something wrong with it.
+        indicates that there's something wrong with the code.
         Moreover, it makes your tests useless, since they do not cover
-        a big partition of your code.
+        a big portion of your code.
 
     Solution:
-        Refactor your code to much the style.
+        Refactor your code to match the style.
         Or use a config file to switch off some checks.
 
     .. versionadded:: 0.8.0
@@ -280,7 +310,7 @@ class OveruseOfNoCoverCommentViolation(SimpleViolation):
 @final
 class ComplexDefaultValueViolation(ASTViolation):
     """
-    Forbids to use complex defaults.
+    Forbid complex defaults.
 
     Anything that is not a ``ast.Name``, ``ast.Attribute``, ``ast.Str``,
     ``ast.NameConstant``, ``ast.Tuple``, ``ast.Bytes``, ``ast.Num``
@@ -315,7 +345,7 @@ class ComplexDefaultValueViolation(ASTViolation):
 @final
 class LoopVariableDefinitionViolation(ASTViolation):
     """
-    Forbids to use anything rather than ``ast.Name`` to define loop variables.
+    Forbid anything other than ``ast.Name`` to define loop variables.
 
     Reasoning:
         When defining a ``for`` loop with attributes, indexes, calls,
@@ -349,7 +379,7 @@ class LoopVariableDefinitionViolation(ASTViolation):
 @final
 class ContextManagerVariableDefinitionViolation(ASTViolation):
     """
-    Forbids to use anything rather than ``ast.Name`` to define contexts.
+    Forbid anything other than ``ast.Name`` to define contexts.
 
     Reasoning:
         When defining a ``with`` context managers with attributes,
@@ -383,7 +413,7 @@ class ContextManagerVariableDefinitionViolation(ASTViolation):
 @final
 class MutableModuleConstantViolation(ASTViolation):
     """
-    Forbids mutable constants on a module level.
+    Forbid mutable constants on a module level.
 
     Reasoning:
         Constants should be immutable.
@@ -420,7 +450,7 @@ class MutableModuleConstantViolation(ASTViolation):
 @final
 class SameElementsInConditionViolation(ASTViolation):
     """
-    Forbids to use the same logical conditions in one expression.
+    Forbid using the same logical conditions in one expression.
 
     Reasoning:
         Using the same name in a logical condition more than once
@@ -428,7 +458,7 @@ class SameElementsInConditionViolation(ASTViolation):
         or just over-complicating your design.
 
     Solution:
-        Remove the duplicating condition.
+        Remove the duplicated condition.
 
     Example::
 
@@ -452,9 +482,9 @@ class SameElementsInConditionViolation(ASTViolation):
 
 
 @final
-class HeterogenousCompareViolation(ASTViolation):
+class HeterogeneousCompareViolation(ASTViolation):
     """
-    Forbids to heterogenous operators in one compare.
+    Forbid heterogeneous operators in one comparison.
 
     Note, that we do allow mixing  ``>`` with ``>=``
     and ``<`` with ``<=`` operators.
@@ -487,7 +517,7 @@ class HeterogenousCompareViolation(ASTViolation):
 
     """
 
-    error_template = 'Found heterogenous compare'
+    error_template = 'Found heterogeneous compare'
     code = 409
     previous_codes = {471}
 
@@ -495,7 +525,7 @@ class HeterogenousCompareViolation(ASTViolation):
 @final
 class WrongModuleMetadataViolation(ASTViolation):
     """
-    Forbids to have some module-level variables.
+    Forbid some module-level variables.
 
     Reasoning:
         We discourage using module variables like ``__author__``,
@@ -529,7 +559,7 @@ class WrongModuleMetadataViolation(ASTViolation):
 @final
 class EmptyModuleViolation(SimpleViolation):
     """
-    Forbids to have empty modules.
+    Forbid empty modules.
 
     Reasoning:
         Why is it even there? Do not pollute your project with empty files.
@@ -551,34 +581,37 @@ class EmptyModuleViolation(SimpleViolation):
 @final
 class InitModuleHasLogicViolation(SimpleViolation):
     """
-    Forbids to have logic inside ``__init__`` module.
+    Forbid logic inside ``__init__`` module.
 
     Reasoning:
         If you have logic inside the ``__init__`` module
         It means several things:
 
         1. you are keeping some outdated stuff there, you need to refactor
-        2. you are placing this logic into the wrong file,
+        2. you are placing this logic in the wrong file,
            just create another one
         3. you are doing some dark magic, and you should not do that
 
     Solution:
         Put your code in other modules.
 
-    However, we allow to have some contents inside the ``__init__`` module:
+    However, we allow some contents inside the ``__init__`` module:
 
     1. comments, since they are dropped before AST comes in play
     2. docstrings are used sometimes when required to state something
 
     It is also fine when you have different users that use your code.
     And you do not want to break everything for them.
-    In this case this rule can be configured.
+    In this case, this rule can be configured.
 
     Configuration:
         This rule is configurable with ``--i-control-code``
         and ``--i-dont-control-code``.
         Default:
         :str:`wemake_python_styleguide.options.defaults.I_CONTROL_CODE`
+
+    When using ``--i-dont-control-code`` it is still recommended
+    to only have imports in your ``__init__.py``.
 
     .. versionadded:: 0.1.0
 
@@ -591,7 +624,7 @@ class InitModuleHasLogicViolation(SimpleViolation):
 @final
 class BadMagicModuleFunctionViolation(ASTViolation):
     """
-    Forbids to use ``__getattr__`` and ``__dir__`` module magic methods.
+    Forbid ``__getattr__`` and ``__dir__`` module magic methods.
 
     Reasoning:
         It does not bring any features,
@@ -617,23 +650,29 @@ class BadMagicModuleFunctionViolation(ASTViolation):
 @final
 class WrongUnpackingViolation(ASTViolation):
     """
-    Forbids to have tuple unpacking with side-effects.
+    Forbid tuple unpacking with side-effects.
 
     Reasoning:
         Having unpacking with side-effects is very dirty.
         You might get in serious and very hard-to-debug troubles because of
-        this technique. So, do not use it.
+        this technique so do not use it.
+
+        This includes assigning to attributes, as this results in modifying
+        the instance. Every modification should be explicit on it's own line.
 
     Solution:
-        Use unpacking with only variables, not any other entities.
+        Use unpacking only with variables, not any other entities.
 
     Example::
 
         # Correct:
-        first, second = some()
+        reader, writter = call()
+        self.reader = reader
+        self.writer = writer
 
         # Wrong:
         first, some_dict['alias'] = some()
+        self.reader, self.writer = call()
 
     .. versionadded:: 0.6.0
     .. versionchanged:: 0.11.0
@@ -648,7 +687,7 @@ class WrongUnpackingViolation(ASTViolation):
 @final
 class DuplicateExceptionViolation(ASTViolation):
     """
-    Forbids to have the same exception class in multiple ``except`` blocks.
+    Forbid the same exception class in multiple ``except`` blocks.
 
     Reasoning:
         Having the same exception name in different blocks means
@@ -687,18 +726,18 @@ class DuplicateExceptionViolation(ASTViolation):
 @final
 class YieldInComprehensionViolation(ASTViolation):
     """
-    Forbids to have ``yield`` keyword inside comprehensions.
+    Forbid ``yield`` keyword inside comprehensions.
 
     This is a ``SyntaxError`` starting from ``python3.8``.
 
     Reasoning:
         Having the ``yield`` keyword inside comprehensions is error-prone.
-        You can shoot yourself in a foot by
+        You can shoot yourself in the foot by
         an inaccurate usage of this feature.
 
     Solution:
-        Use regular ``for`` loops with ``yield`` keywords.
-        Or create a separate generator function.
+        Use regular ``for`` loops with ``yield`` keywords
+        or create a separate generator function.
 
     Example::
 
@@ -725,12 +764,12 @@ class YieldInComprehensionViolation(ASTViolation):
 @final
 class NonUniqueItemsInHashViolation(ASTViolation):
     """
-    Forbids to have duplicate items in hashes.
+    Forbid duplicate items in hashes.
 
     Reasoning:
         When you explicitly put duplicate items
         in ``set`` literals or in ``dict`` keys
-        it just does not make any sense. Since hashes cannot contain
+        it just does not make any sense since hashes cannot contain
         duplicate items and they will be removed anyway.
 
     Solution:
@@ -767,7 +806,7 @@ class NonUniqueItemsInHashViolation(ASTViolation):
 @final
 class BaseExceptionSubclassViolation(ASTViolation):
     """
-    Forbids to have exception inherited from ``BaseException``.
+    Forbid exceptions inherited from ``BaseException``.
 
     Reasoning:
         ``BaseException`` is a special case:
@@ -804,7 +843,7 @@ class BaseExceptionSubclassViolation(ASTViolation):
 @final
 class TryExceptMultipleReturnPathViolation(ASTViolation):
     """
-    Forbids to use multiple returning paths with ``try`` / ``except`` case.
+    Forbid multiple returning paths with ``try`` / ``except`` case.
 
     Note, that we check for any ``return``, ``break``, or ``raise`` nodes.
 
@@ -860,10 +899,10 @@ class TryExceptMultipleReturnPathViolation(ASTViolation):
 @final
 class WrongKeywordViolation(ASTViolation):
     """
-    Forbids to use some ``python`` keywords.
+    Forbid some ``python`` keywords.
 
     Reasoning:
-        Using some keywords generally gives you more pain than relieves.
+        Using some keywords generally causes more pain than it relieves.
 
         ``del`` keyword is not composable with other functions,
         you cannot pass it as a regular function.
@@ -872,12 +911,12 @@ class WrongKeywordViolation(ASTViolation):
         from the execution scope.
         Moreover, it has a lot of substitutions. You won't miss it!
 
-        ``pass`` keyword is just useless by design. There's no usecase for it.
+        ``pass`` keyword is just useless by design. There's no use-case for it.
         Because it does literally nothing.
 
         ``global`` and ``nonlocal`` promote bad-practices of having an external
-        mutable state somewhere. This solution does not scale.
-        And leads to multiple possible mistakes in the future.
+        mutable state somewhere. This solution does not scale
+        and leads to multiple possible mistakes in the future.
 
     Solution:
         Solutions differ from keyword to keyword.
@@ -896,12 +935,12 @@ class WrongKeywordViolation(ASTViolation):
 @final
 class WrongFunctionCallViolation(ASTViolation):
     """
-    Forbids to call some built-in functions.
+    Forbid calling some built-in functions.
 
     Reasoning:
         Some functions are only suitable
         for very specific use cases,
-        we forbid to use them in a free manner.
+        we forbid the use of them in a free manner.
 
     See
     :py:data:`~wemake_python_styleguide.constants.FUNCTIONS_BLACKLIST`
@@ -921,7 +960,7 @@ class WrongFunctionCallViolation(ASTViolation):
 @final
 class FutureImportViolation(ASTViolation):
     """
-    Forbids to use ``__future__`` imports.
+    Forbid ``__future__`` imports.
 
     Reasoning:
         Almost all ``__future__`` imports are legacy ``python2`` compatibility
@@ -954,11 +993,11 @@ class FutureImportViolation(ASTViolation):
 @final
 class RaiseNotImplementedViolation(ASTViolation):
     """
-    Forbids to use ``NotImplemented`` error.
+    Forbid ``NotImplemented`` exception.
 
     Reasoning:
-        These two violations look so similar.
-        But, these violations have different use cases.
+        ``NotImplemented`` and ``NotImplementedError`` look similar
+        but they have different use cases.
         Use cases of ``NotImplemented`` are too limited
         to be generally available.
 
@@ -987,7 +1026,7 @@ class RaiseNotImplementedViolation(ASTViolation):
 @final
 class BaseExceptionViolation(ASTViolation):
     """
-    Forbids to use ``BaseException`` exception.
+    Forbid ``BaseException`` exception.
 
     Reasoning:
         We can silence system exit and keyboard interrupt
@@ -1022,16 +1061,15 @@ class BaseExceptionViolation(ASTViolation):
 @final
 class BooleanPositionalArgumentViolation(ASTViolation):
     """
-    Forbids to pass booleans as non-keyword parameters.
+    Forbid booleans as non-keyword parameters.
 
     Reasoning:
-        Passing boolean as regular positional parameters
-        are very non-descriptive.
-        It is almost impossible to tell, what does this
-        parameter mean.
-        And you almost always have to look up the implementation
+        Passing booleans as regular positional parameters
+        is very non-descriptive.
+        It is almost impossible to tell what this
+        parameter means and you almost always have to look up the implementation
         to tell what is going on.
-        The only exception from this rule is passing booleans as a
+        The only exception from this rule is passing a boolean as a
         non-keyword argument when it is the only passed argument.
 
 
@@ -1059,7 +1097,7 @@ class BooleanPositionalArgumentViolation(ASTViolation):
 @final
 class LambdaInsideLoopViolation(ASTViolation):
     """
-    Forbids to use ``lambda`` inside loops.
+    Forbid ``lambda`` inside loops.
 
     We check ``while``, ``for``, and ``async for`` loop bodies.
     We also check comprehension value parts.
@@ -1100,7 +1138,7 @@ class LambdaInsideLoopViolation(ASTViolation):
 @final
 class UnreachableCodeViolation(ASTViolation):
     """
-    Forbids to have unreachable code.
+    Forbid unreachable code.
 
     What is unreachable code? It is some lines of code that
     cannot be executed by python's interpreter.
@@ -1118,8 +1156,8 @@ class UnreachableCodeViolation(ASTViolation):
         It also demotivates team members.
 
     Solution:
-        Delete any unreachable code you have.
-        Or refactor it, if this happens by your mistake.
+        Delete any unreachable code you have or refactor it,
+        if this happens by your mistake.
 
     Example::
 
@@ -1146,7 +1184,7 @@ class UnreachableCodeViolation(ASTViolation):
 @final
 class StatementHasNoEffectViolation(ASTViolation):
     """
-    Forbids to have statements that do nothing.
+    Forbid statements that do nothing.
 
     Reasoning:
         Statements that just access the value or expressions
@@ -1155,8 +1193,8 @@ class StatementHasNoEffectViolation(ASTViolation):
         They just pollute your codebase and do nothing.
 
     Solution:
-        Refactor your code in case it was a typo or error.
-        Or just delete this code.
+        Refactor your code in case it was a typo or error
+        or just delete this code.
 
     Example::
 
@@ -1182,11 +1220,11 @@ class StatementHasNoEffectViolation(ASTViolation):
 @final
 class MultipleAssignmentsViolation(ASTViolation):
     """
-    Forbids to have multiple assignments on the same line.
+    Forbid multiple assignments on the same line.
 
     Reasoning:
         Multiple assignments on the same line might not do what you think
-        they do. They can also grow pretty long. And you will not notice
+        they do. They can also grow pretty long and you might not notice
         the rising complexity of your code.
 
     Solution:
@@ -1214,19 +1252,19 @@ class MultipleAssignmentsViolation(ASTViolation):
 @final
 class NestedFunctionViolation(ASTViolation):
     """
-    Forbids to have nested functions.
+    Forbid nested functions.
 
     Reasoning:
         Nesting functions is bad practice.
-        It is hard to test them, it is hard then to separate them.
+        It is hard to test them and it is hard to separate them later.
         People tend to overuse closures, so it's hard to manage the dataflow.
 
     Solution:
         Just write flat functions, there's no need to nest them.
-        Pass parameters as normal arguments, do not use closures.
-        Until you need them for decorators or factories.
+        Pass parameters as normal arguments, do not use closures
+        until you need them for decorators or factories.
 
-    We also disallow to nest ``lambda`` and ``async`` functions.
+    We also forbid nesting ``lambda`` and ``async`` functions.
 
     See
     :py:data:`~wemake_python_styleguide.constants.NESTED_FUNCTIONS_WHITELIST`
@@ -1254,7 +1292,7 @@ class NestedFunctionViolation(ASTViolation):
 @final
 class NestedClassViolation(ASTViolation):
     """
-    Forbids to use nested classes.
+    Forbid nested classes.
 
     Reasoning:
         Nested classes are really hard to manage.
@@ -1294,9 +1332,9 @@ class NestedClassViolation(ASTViolation):
 @final
 class MagicNumberViolation(ASTViolation):
     """
-    Forbids to use magic numbers in your code.
+    Forbid magic numbers.
 
-    What we call a "magic number"? Well, it is actually any number that
+    What do we call a "magic number"? Well, it is actually any number that
     appears in your code out of nowhere. Like ``42``. Or ``0.32``.
 
     Reasoning:
@@ -1318,7 +1356,7 @@ class MagicNumberViolation(ASTViolation):
         # Wrong:
         total = get_items_from_cart() * 3.33
 
-    What are numbers that we exclude from this check?
+    What are the numbers that we exclude from this check?
     Any numbers that are assigned to a variable, array, dictionary,
     or keyword arguments inside a function.
     ``int`` numbers that are in range ``[-10, 10]`` and
@@ -1339,7 +1377,7 @@ class MagicNumberViolation(ASTViolation):
 @final
 class NestedImportViolation(ASTViolation):
     """
-    Forbids to have nested imports in functions.
+    Forbid imports nested in functions.
 
     Reasoning:
         Usually, nested imports are used to fix the import cycle.
@@ -1348,7 +1386,7 @@ class NestedImportViolation(ASTViolation):
     Solution:
         You don't need nested imports, you need to refactor your code.
         Introduce a new module or find another way to do what you want to do.
-        Rethink how your layered architecture should look like.
+        Rethink how your layered architecture should look.
 
     Example::
 
@@ -1377,7 +1415,7 @@ class NestedImportViolation(ASTViolation):
 @final
 class ReassigningVariableToItselfViolation(ASTViolation):
     """
-    Forbids to assign variable to itself.
+    Forbid assigning a variable to itself.
 
     Reasoning:
         There is no need to do that.
@@ -1388,13 +1426,14 @@ class ReassigningVariableToItselfViolation(ASTViolation):
         # Correct:
         some = some + 1
         x_coord, y_coord = y_coord, x_coord
+        flag = not flag
 
         # Wrong:
         some = some
         x_coord, y_coord = x_coord, y_coord
 
     .. versionadded:: 0.3.0
-    .. versionchanged:: 0.11.0
+    .. versionchanged:: 0.16.0
 
     """
 
@@ -1406,7 +1445,7 @@ class ReassigningVariableToItselfViolation(ASTViolation):
 @final
 class ListMultiplyViolation(ASTViolation):
     """
-    Forbids to multiply lists.
+    Forbid multiplying lists.
 
     Reasoning:
         When you multiply lists - it does not create new values,
@@ -1435,7 +1474,7 @@ class ListMultiplyViolation(ASTViolation):
 @final
 class ProtectedModuleViolation(ASTViolation):
     """
-    Forbids to import protected modules.
+    Forbid importing protected modules.
 
     Related to :class:`~ProtectedModuleMemberViolation`.
 
@@ -1473,7 +1512,7 @@ class ProtectedModuleViolation(ASTViolation):
 @final
 class ProtectedAttributeViolation(ASTViolation):
     """
-    Forbids to use protected attributes and methods.
+    Forbid protected attributes and methods.
 
     Reasoning:
         When using protected attributes and method we break a contract
@@ -1517,7 +1556,7 @@ class ProtectedAttributeViolation(ASTViolation):
 @final
 class StopIterationInsideGeneratorViolation(ASTViolation):
     """
-    Forbids to raise ``StopIteration`` inside generators.
+    Forbid raising ``StopIteration`` inside generators.
 
     Reasoning:
         ``StopIteration`` should not be raised explicitly in generators.
@@ -1553,11 +1592,11 @@ class StopIterationInsideGeneratorViolation(ASTViolation):
 @final
 class WrongUnicodeEscapeViolation(TokenizeViolation):
     r"""
-    Forbids to use Unicode escape sequences in binary strings.
+    Forbid Unicode escape sequences in binary strings.
 
     Reasoning:
         Binary strings do not work with Unicode.
-        Having unicode escape characters in there means
+        Having Unicode escape characters in there means
         that you have an error in your code.
 
     Solution:
@@ -1582,7 +1621,7 @@ class WrongUnicodeEscapeViolation(TokenizeViolation):
 @final
 class BlockAndLocalOverlapViolation(ASTViolation):
     """
-    Forbids to local and block variables to overlap.
+    Forbid overlapping local and block variables.
 
     What we call local variables:
 
@@ -1597,8 +1636,8 @@ class BlockAndLocalOverlapViolation(ASTViolation):
     4. For and async for loops variables
     5. Except for block exception aliases
 
-    We allow local variables to overlap themself,
-    we forbid block variables to overlap themself.
+    We allow local variables to overlap themselves,
+    we forbid block variables to overlap themselves.
 
     Example::
 
@@ -1624,7 +1663,7 @@ class BlockAndLocalOverlapViolation(ASTViolation):
 @final
 class ControlVarUsedAfterBlockViolation(ASTViolation):
     """
-    Forbids to use control variables after the block body.
+    Forbid control variables after the block body.
 
     What we call block control variables:
 
@@ -1666,7 +1705,7 @@ class ControlVarUsedAfterBlockViolation(ASTViolation):
 @final
 class OuterScopeShadowingViolation(ASTViolation):
     """
-    Forbids to shadow variables from outer scopes.
+    Forbid shadowing variables from outer scopes.
 
     We check the function, method, and module scopes.
     While we do not check the class scope. Because class level constants
@@ -1705,7 +1744,7 @@ class OuterScopeShadowingViolation(ASTViolation):
 @final
 class UnhashableTypeInHashViolation(ASTViolation):
     """
-    Forbids to use explicit unhashable types of asset items and dict keys.
+    Forbid explicit unhashable types of asset items and dict keys.
 
     Reasoning:
         This will resolve in ``TypeError`` in runtime.
@@ -1732,7 +1771,7 @@ class UnhashableTypeInHashViolation(ASTViolation):
 @final
 class WrongKeywordConditionViolation(ASTViolation):
     """
-    Forbids to use explicit falsely-evaluated conditions with several keywords.
+    Forbid explicit falsely-evaluated conditions with several keywords.
 
     We check:
 
@@ -1740,11 +1779,11 @@ class WrongKeywordConditionViolation(ASTViolation):
     - ``ast.Assert``
 
     We do not check variables, attributes, calls, bool and bin operators, etc.
-    We disallow constants and some expressions.
+    We forbid constants and some expressions.
 
     Reasoning:
         Some conditions tell us that this node won't work correctly.
-        So, we need to check that we can fix that.
+        So, we need to check if we can fix that.
 
     Solution:
         Remove the unreachable node, or change the condition item.
@@ -1768,21 +1807,21 @@ class WrongKeywordConditionViolation(ASTViolation):
 
     """
 
-    error_template = 'Found wrong keyword condition'
+    error_template = 'Found incorrect keyword condition'
     code = 444
 
 
 @final
 class WrongNamedKeywordViolation(ASTViolation):
     """
-    Forbids to have wrong named keywords in starred dicts.
+    Forbid incorrectly named keywords in starred dicts.
 
     Reasoning:
-        Using the wrong keywords in starred dict.
+        Using the incorrect keywords in a starred dict.
         Eg.: ``print(**{'@': 1})``.
 
     Solution:
-        Don't use incorrect identifiers for keywords.
+        Don't use incorrect identifiers as keywords.
 
     Example::
 
@@ -1797,17 +1836,17 @@ class WrongNamedKeywordViolation(ASTViolation):
     """
 
     code = 445
-    error_template = 'Found wrong named keyword in starred dict'
+    error_template = 'Found incorrectly named keyword in the starred dict'
 
 
 @final
 class ApproximateConstantViolation(ASTViolation):
     """
-    Forbids to use approximate constants.
+    Forbid approximate constants.
 
     Reasoning:
         Some constants are already defined.
-        No need to write to them again, use existing values.
+        No need to write them again, use existing values.
         We just compare numbers as strings and raise this
         violation when they start with the same chars.
 
@@ -1842,7 +1881,7 @@ class ApproximateConstantViolation(ASTViolation):
 @final
 class StringConstantRedefinedViolation(ASTViolation):
     """
-    Forbid to use the alphabet as a string.
+    Forbid using the alphabet as a string.
 
     Reasoning:
         Some constants are already defined.
@@ -1876,10 +1915,10 @@ class StringConstantRedefinedViolation(ASTViolation):
 @final
 class IncorrectExceptOrderViolation(ASTViolation):
     """
-    Forbids the use of incorrect order of ``except``.
+    Forbid incorrect order of ``except``.
 
-    Note, we only check for built-in exceptions.
-    Because we cannot statically identify
+    Note, we only check for built-in exceptions
+    because we cannot statically identify
     the inheritance order of custom ones.
 
     Reasoning:
@@ -1887,7 +1926,7 @@ class IncorrectExceptOrderViolation(ASTViolation):
         you end up with some unreachable exception clauses.
 
     Solution:
-        Use correct order of exceptions.
+        Use the correct order of exceptions.
 
     Example::
 
@@ -1921,13 +1960,13 @@ class IncorrectExceptOrderViolation(ASTViolation):
 @final
 class FloatKeyViolation(ASTViolation):
     """
-    Forbids to define and use ``float`` keys.
+    Forbid ``float`` keys.
 
     Reasoning:
         ``float`` is a very ugly data type.
         It has a lot of "precision" errors.
         When we use ``float`` as keys we can hit this wall.
-        We also cannot use ``float`` keys with lists by design.
+        Moreover, we cannot use ``float`` keys with lists, by design.
 
     Solution:
         Use other data types: integers, decimals, or use fuzzy logic.
@@ -1953,15 +1992,14 @@ class FloatKeyViolation(ASTViolation):
 @final
 class ProtectedModuleMemberViolation(ASTViolation):
     """
-    Forbids to import protected objects from modules.
+    Forbid importing protected objects from modules.
 
     Related to :class:`~ProtectedModuleViolation`.
 
     Reasoning:
-        When importing protected modules' members we break a contract
-        that authors of this module enforce.
-        This way we are not respecting encapsulation and it may break
-        our code at any moment.
+        When importing a protected modules' members, we break the contract
+        which the authors of this module enforce.
+        By disrespecting encapsulation, we may break the code at any moment.
 
     Solution:
         Do not import protected objects from modules.
@@ -1987,7 +2025,7 @@ class ProtectedModuleMemberViolation(ASTViolation):
 @final
 class PositionalOnlyArgumentsViolation(ASTViolation):
     """
-    Forbids to use positional only or ``/`` arguments.
+    Forbid positional only or ``/`` arguments.
 
     This violation is only raised for ``python3.8+``,
     earlier versions do not have this concept.
@@ -2000,7 +2038,8 @@ class PositionalOnlyArgumentsViolation(ASTViolation):
 
     Solution:
         Use regular arguments.
-        In case you are working with C, then this violation can be ignored.
+        In case you are working with C, then this violation
+        can be ignored.
 
     Example::
 
@@ -2025,7 +2064,7 @@ class PositionalOnlyArgumentsViolation(ASTViolation):
 
 class LoopControlFinallyViolation(ASTViolation):
     """
-    Forbids to use ``break`` and ``continue`` in ``finally`` case.
+    Forbid ``break`` and ``continue`` in a ``finally`` block.
 
     Related to :class:`~TryExceptMultipleReturnPathViolation`.
 
@@ -2034,7 +2073,7 @@ class LoopControlFinallyViolation(ASTViolation):
         terrible practice, because `finally` is implicitly
         called and can cause damage to your logic with
         its implicitness.
-        We should not allow it.
+        It should not be allowed.
 
     Solution:
         Remove ``break`` and ``continue`` from ``finally`` blocks.
@@ -2069,21 +2108,21 @@ class LoopControlFinallyViolation(ASTViolation):
 @final
 class ShebangViolation(SimpleViolation):
     """
-    Forbids to execute the file with shebang incorrectly set.
+    Forbid executing a file with shebang incorrectly set.
 
     A violation is raised in these cases :
         - Shebang is present but the file is not executable.
         - The file is executable but no shebang is present.
         - Shebang is present but does not contain "python".
-        - There is whitespace before shebang.
-        - There are blank or comment lines before shebang.
+        - Whitespace is present before the shebang.
+        - Presence of blank lines or commented lines before the shebang.
 
     Reasoning:
         Setting the shebang incorrectly causes an executable mismatch.
 
     Solution:
-        Ensure the shebang is present on the first line,
-        contains "python", and there is no whitespace before.
+        Ensure that the shebang is present on the first line,
+        and contains "python", and there is no leading whitespace.
 
     Example::
 
@@ -2100,3 +2139,504 @@ class ShebangViolation(SimpleViolation):
 
     error_template = 'Found executable mismatch: {0}'
     code = 453
+
+
+@final
+class BaseExceptionRaiseViolation(ASTViolation):
+    """
+    Forbid raising ``Exception`` or ``BaseException``.
+
+    Reasoning:
+        ``Exception`` and ``BaseException`` are inconvenient to catch.
+        And when you catch them you can accidentally suppress other exceptions.
+
+    Solution:
+        Use a user-defined exception, subclassed from ``Exception``.
+
+    Example::
+
+        # Correct:
+        raise UserNotFoundError
+        raise UserNotFoundError("cannot find user with the given id")
+
+        # Wrong:
+        raise Exception
+        raise Exception("user not found")
+        raise BaseException
+        raise BaseException("user not found")
+
+    See also:
+        https://docs.python.org/3/library/exceptions.html#exception-hierarchy
+        https://docs.python.org/3/tutorial/errors.html#user-defined-exceptions
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found wrong `raise` exception type: {0}'
+    code = 454
+
+
+@final
+class NonTrivialExceptViolation(ASTViolation):
+    """
+    Forbids using non-trivial expressions as a parameter for ``except``.
+
+    Reasoning:
+        Expressions used as an argument for ``except`` could be hard to read
+        and hide real list of exceptions being expected
+        to occur in the outlined code block.
+
+    Solution:
+        Use separate ``except`` blocks for each exception or provide a tuple
+        of exception classes.
+
+    Example::
+
+        # Correct:
+        try:
+            ...
+        except ValueError:
+            ...
+        except TypeError:
+            ...
+
+        try:
+            ...
+        except (TypeError, ValueError):
+            ...
+
+        # Wrong:
+        try:
+            ...
+        except TypeError or ValueError:
+            ...
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found non-trivial expression as an argument for "except"'
+    code = 455
+
+
+@final
+class FloatingNanViolation(ASTViolation):
+    """
+    Forbids using ``float("NaN")`` construct to generate NaN.
+
+    Reasoning:
+        This method to generate NaN is really confusing and is a good way to
+        catch a lot of unexpected bugs.
+
+    Solution:
+        Even if you're 100% sure what you're doing, use ``math.nan`` instead.
+
+    Example::
+
+        # Correct:
+        min(math.nan, 3)
+
+        # Wrong:
+        min(float("NAN"), 3)
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found "NaN" as argument to float()'
+    code = 456
+
+
+@final
+class InfiniteWhileLoopViolation(ASTViolation):
+    """
+    Forbids use of infinite ``while True:`` loops.
+
+    Reasoning:
+        Infinite loops will cause bugs in code.
+
+    Solution:
+        Add either a return, raise, or break to handle the infinite loop.
+
+    Example::
+
+        # Correct:
+        while True:
+            print('forever')
+            break
+
+        # Wrong:
+        while True:
+            print('forever')
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found an infinite while loop'
+    code = 457
+
+
+@final
+class ImportCollisionViolation(ASTViolation):
+    """
+    Forbids to import from already imported modules.
+
+    Reasoning:
+        Importing objects from already imported modules is inconsistent
+        and error-prone.
+
+    Solution:
+        Do not import objects from already imported modules or use aliases
+        when it cannot be avoided.
+
+    Example::
+
+        # Correct:
+        import public
+        from public.module import FooClass
+
+        import hypothesis
+        from hypothesis import strategies as st
+
+        # Wrong:
+        from public import utils
+        from public.utils import something
+
+        import hypothesis
+        from hypothesis import strategies
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found imports collision: {0}'
+    code = 458
+
+
+@final
+class FloatComplexCompareViolation(ASTViolation):
+    """
+    Forbids comparisons with ``float`` and ``complex``.
+
+    Reasoning:
+        This is a best practice rule, as ``float`` and ``complex``
+        suffer from representation error, leading to possibly
+        incorrect results during comparison.
+
+    Solution:
+        Use fuzzy operators.
+        1. ``abs(f1 - f2) <= allowed_error``
+        2. ``math.isclose(f1, f2)`` (for ``float``)
+        3. ``cmath.isclose(c1, c2)`` (for ``complex``)
+        4. Custom logic, not using operators
+
+    Example::
+
+        # Correct:
+        math.isclose(3.0, 0.3 / 0.1)
+        cmath.isclose(3 + 4j, (0.3 + 0.4j) / 0.1)
+
+        # Wrong:
+        3.0 == 0.3 / 0.1
+        3 + 4j == (0.3 + 0.4j) / 0.1
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found comparison with float or complex number'
+    code = 459
+
+
+@final
+class SingleElementDestructuringViolation(ASTViolation):
+    """
+    Forbids to have single element destructuring.
+
+    Reasoning:
+        Having single element destructuring is not readable.
+
+    Solution:
+        Use access by index instead.
+
+    Example::
+
+        # Correct:
+        first = single_element_list[0]
+
+        # Wrong:
+        (first,) = [1]
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found single element destructuring'
+    code = 460
+
+
+@final
+class ForbiddenInlineIgnoreViolation(SimpleViolation):
+    """
+    Forbids to use specific inline ignore violations.
+
+    There can be forbidden a specific violation or whole
+    class of violations.
+
+    Reasoning:
+        There are violations important for specific project that must not
+        be ignored, e.g. complexity or best practices violations.
+
+    Solution:
+        Remove inline ignore for forbidden violations.
+
+    Configuration:
+        This rule is configurable with `--forbidden-inline-ignore``.
+        Default:
+        :str:`wemake_python_styleguide.options.defaults.FORBIDDEN_INLINE_IGNORE`
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Forbidden inline ignore: {0}'
+    code = 461
+
+
+@final
+class WrongMultilineStringUseViolation(TokenizeViolation):
+    '''
+    Frobids direct usage of multiline strings.
+
+    Multiline strings are only allowed in docstrings
+    or assignments to variables.
+
+    Reasoning:
+        Direct usage of multiline strings is not readable.
+        One should not depend on the current indentation,
+        e.g. in comparisons or function calls.
+
+    Solution:
+        Assign a multiline string to a variable.
+
+    Example::
+
+        # Correct:
+        multiline = """
+            abc
+            abc
+        """
+
+        # Wrong:
+        function("""
+            abc
+            abc
+        """)
+
+    .. versionadded:: 0.15.0
+
+    '''
+
+    error_template = 'Wrong multiline string usage'
+    code = 462
+
+
+@final
+class GetterWithoutReturnViolation(ASTViolation):
+    """
+    Forbids to have functions starting with ``get_`` without returning a value.
+
+    Applies to both methods and functions.
+
+    Reasoning:
+        A ``get_`` function is generally expected to return a value. Otherwise,
+        it is most likely either an error or bad naming.
+
+    Solution:
+        Make sure getter functions ``return`` or ``yield`` a value on all
+        execution paths, or rename the function.
+
+    Example::
+
+        # Correct:
+        def get_random_number():
+             return random.randint(1, 10)
+
+        # Wrong:
+        def get_random_number():
+             print('I do not return a value!')
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found a getter without a return value'
+    code = 463
+
+
+@final
+class EmptyCommentViolation(TokenizeViolation):
+    """
+    Forbid empty comments.
+
+    Empty comments are only allowed in between valid comments.
+
+    Reasoning:
+        Empty comments that do not help formatting should be excluded.
+
+    Solution:
+        Remove the empty comments.
+
+    Example::
+
+        # Correct:
+
+        # First line
+        #
+        # Samples:
+        # One
+        # Two
+        my_var = 1
+
+        # Wrong:
+
+        #
+        my_var = 1
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found empty comment'
+    code = 464
+
+
+@final
+class BitwiseAndBooleanMixupViolation(ASTViolation):
+    """
+    Forbid comparisons between bitwise and boolean expressions.
+
+    Empty comments are only allowed in between valid comments.
+
+    Reasoning:
+       This case indicates that a person
+       confused ``&`` with ``and`` and ``|`` with ``or``.
+       This can be the case if a person is coming from another language.
+
+    Solution:
+        Change bitwise operator to boolean operators.
+
+    Example::
+
+        # Correct:
+        first | 10
+
+        # Wrong:
+        result = ((first > 0) & False)
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found likely bitwise and boolean operation mixup'
+    code = 465
+
+
+@final
+class NewStyledDecoratorViolation(ASTViolation):
+    """
+    Forbid using complex grammar for using decorators.
+
+    This violation is only raised for ``python3.9+``,
+    earlier versions do not have this concept.
+
+    Reasoning:
+       New grammar allows to use decorators in a more liberal way.
+       It is probably not a good idea.
+       Because decorators should be simple and easy to read.
+
+    Solution:
+        Use names, attributes, and calls as decorators only.
+        You are free to pass any args to function calls, however.
+
+    Example::
+
+        # Correct:
+        @some.decorator(args)
+        def my_function(): ...
+
+        # Wrong:
+        @some.decorator['method'] + other
+        def my_function(): ...
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found new-styled decorator'
+    code = 466
+
+
+@final
+class BareRaiseViolation(ASTViolation):
+    """
+    Forbid using a bare ``raise`` keyword outside of ``except``.
+
+    Reasoning:
+       Using a bare ``raise`` outside of an ``except`` block
+       causes a runtime error.
+
+    Solution:
+        Only use bare ``raise`` within an ``except`` block.
+
+    Example::
+
+        # Correct:
+        def smth():
+            try:
+                ...
+            except:
+                raise
+
+        # Wrong:
+        def smth():
+            raise
+
+    .. versionadded:: 0.16.0
+
+    """
+
+    error_template = 'Found bare raise keyword'
+    code = 467
+
+
+@final
+class RedundantEnumerateViolation(ASTViolation):
+    """
+    Forbid using a placeholder (``_``) with ``enumerate``.
+
+    Reasoning:
+       This adds no value and introduces additional complexity.
+
+    Solution:
+        Only use ``enumerate`` when you are going to do something with the
+        index it returns.
+
+    Example::
+
+        # Correct:
+        for item in items:
+          ...
+
+        # Wrong:
+        for _, item in enumerate(items):
+          ...
+
+    .. versionadded:: 0.18.0
+
+    """
+
+    error_template = 'Found redundant use of `enumerate`'
+    code = 468

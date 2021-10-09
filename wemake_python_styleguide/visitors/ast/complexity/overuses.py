@@ -1,12 +1,21 @@
 import ast
 from collections import defaultdict
-from typing import Callable, ClassVar, DefaultDict, List, Tuple
+from typing import (
+    Callable,
+    ClassVar,
+    DefaultDict,
+    FrozenSet,
+    List,
+    Tuple,
+    Union,
+)
 
 from typing_extensions import final
 
 from wemake_python_styleguide.compat.aliases import FunctionNodes
 from wemake_python_styleguide.logic import source, walk
 from wemake_python_styleguide.logic.complexity import overuses
+from wemake_python_styleguide.logic.tree import annotations
 from wemake_python_styleguide.types import AnyNodes, AnyText, AnyTextPrimitive
 from wemake_python_styleguide.violations import complexity
 from wemake_python_styleguide.visitors import base, decorators
@@ -14,6 +23,7 @@ from wemake_python_styleguide.visitors import base, decorators
 #: We use these types to store the number of nodes usage in different contexts.
 _Expressions = DefaultDict[str, List[ast.AST]]
 _FunctionExpressions = DefaultDict[ast.AST, _Expressions]
+_StringConstants = FrozenSet[Union[str, bytes]]
 
 
 @final
@@ -22,7 +32,25 @@ _FunctionExpressions = DefaultDict[ast.AST, _Expressions]
     'visit_Bytes',
 ))
 class StringOveruseVisitor(base.BaseNodeVisitor):
-    """Restricts several string usages."""
+    """
+    Restricts repeated usage of the same string constant.
+
+    NB: Some short strings are ignored, as their use is very common and
+    forcing assignment would not make much sense (i.e. newlines or "").
+    """
+
+    _ignored_string_constants: ClassVar[_StringConstants] = frozenset((
+        ' ',
+        '',
+        '\n',
+        '\r\n',
+        '\t',
+        b' ',
+        b'',
+        b'\n',
+        b'\r\n',
+        b'\t',
+    ))
 
     def __init__(self, *args, **kwargs) -> None:
         """Inits the counter for constants."""
@@ -32,18 +60,17 @@ class StringOveruseVisitor(base.BaseNodeVisitor):
         ] = defaultdict(int)
 
     def visit_any_string(self, node: AnyText) -> None:
-        """
-        Restricts to over-use string constants.
-
-        Raises:
-            OverusedStringViolation
-
-        """
+        """Restricts to over-use string constants."""
         self._check_string_constant(node)
         self.generic_visit(node)
 
     def _check_string_constant(self, node: AnyText) -> None:
-        if overuses.is_annotation(node):
+        if annotations.is_annotation(node):
+            return
+
+        # Some strings are so common, that it makes no sense to check if
+        # they are overused.
+        if node.s in self._ignored_string_constants:
             return
 
         self._string_constants[node.s] += 1
@@ -69,10 +96,10 @@ class ExpressionOveruseVisitor(base.BaseNodeVisitor):
         ast.Assert,
         ast.BoolOp,
         ast.BinOp,
+        ast.UnaryOp,
         ast.Call,
         ast.Compare,
         ast.Subscript,
-        ast.UnaryOp,
         ast.Lambda,
 
         ast.DictComp,
@@ -88,10 +115,11 @@ class ExpressionOveruseVisitor(base.BaseNodeVisitor):
     _ignore_predicates: Tuple[Callable[[ast.AST], bool], ...] = (
         overuses.is_decorator,
         overuses.is_self,
-        overuses.is_annotation,
+        annotations.is_annotation,
         overuses.is_class_context,
         overuses.is_super_call,
         overuses.is_primitive,
+        overuses.is_unary_minus,
     )
 
     _msg: ClassVar[str] = '{0}; used {1}'
@@ -105,13 +133,7 @@ class ExpressionOveruseVisitor(base.BaseNodeVisitor):
         )
 
     def visit(self, node: ast.AST) -> None:
-        """
-        Visits all nodes in a module to find overused values.
-
-        Raises:
-            OverusedExpressionViolation
-
-        """
+        """Visits all nodes in a module to find overused values."""
         if isinstance(node, self._expressions):
             self._add_expression(node)
         self.generic_visit(node)

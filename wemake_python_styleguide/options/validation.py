@@ -27,10 +27,12 @@ def validate_domain_names_options(
     allowed_domain_names: Tuple[str, ...],
     forbidden_domain_names: Tuple[str, ...],
 ) -> None:
-    """Validator to check that allowed and forbidden names doesn't intersect.
+    """
+    Validator to check that allowed and forbidden names doesn't intersect.
 
     Raises:
-        ValueError
+        ValueError - when domain names option is invalid.
+
     """
     if not allowed_domain_names or not forbidden_domain_names:
         return
@@ -65,6 +67,7 @@ class _ValidatedOptions(object):
     nested_classes_whitelist: Tuple[str, ...] = attr.ib(converter=tuple)
     allowed_domain_names: Tuple[str, ...] = attr.ib(converter=tuple)
     forbidden_domain_names: Tuple[str, ...] = attr.ib(converter=tuple)
+    forbidden_inline_ignore: Tuple[str, ...] = attr.ib(converter=tuple)
 
     # Complexity:
     max_arguments: int = attr.ib(validator=[_min_max(min=1)])
@@ -87,6 +90,7 @@ class _ValidatedOptions(object):
     max_asserts: int = attr.ib(validator=[_min_max(min=1)])
     max_access_level: int = attr.ib(validator=[_min_max(min=1)])
     max_attributes: int = attr.ib(validator=[_min_max(min=1)])
+    max_raises: int = attr.ib(validator=[_min_max(min=1)])
     max_cognitive_score: int = attr.ib(validator=[_min_max(min=1)])
     max_cognitive_average: int = attr.ib(validator=[_min_max(min=1)])
     max_call_level: int = attr.ib(validator=[_min_max(min=1)])

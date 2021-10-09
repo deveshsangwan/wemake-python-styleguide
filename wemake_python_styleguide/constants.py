@@ -16,6 +16,34 @@ import re
 
 from typing_extensions import Final
 
+# Internal variables
+# ==================
+
+# Please, do not touch values beyond this line!
+# ---------------------------------------------
+
+# They are not publicly documented since they are not used by the end user.
+# But, we still need them to be defined here.
+
+# Used as a default filename, when it is not passed by flake8:
+STDIN: Final = 'stdin'
+
+# Used to specify as a placeholder for `__init__`:
+INIT: Final = '__init__'
+
+# Used to determine when we are running on Windows:
+WINDOWS_OS: Final = 'nt'
+
+# Used as a placeholder for special `_` variable:
+UNUSED_PLACEHOLDER: Final = '_'
+
+
+# Public variables
+# ================
+
+# Values beyond this line are public and should be used.
+# ------------------------------------------------------
+
 #: List of functions we forbid to use.
 FUNCTIONS_BLACKLIST: Final = frozenset((
     # Code generation:
@@ -36,6 +64,7 @@ FUNCTIONS_BLACKLIST: Final = frozenset((
     # IO:
     'print',
     'pprint',
+    'pprint.pprint',
     'input',
     'breakpoint',
 
@@ -96,7 +125,7 @@ VARIABLE_NAMES_BLACKLIST: Final = frozenset((
     'params',
     'parameters',
 
-    # Confuseables:
+    # Confusables:
     'no',
     'true',
     'false',
@@ -107,7 +136,7 @@ VARIABLE_NAMES_BLACKLIST: Final = frozenset((
     'baz',
 ))
 
-#: List of characters sequences that are hard to read.
+#: List of character sequences that are hard to read.
 UNREADABLE_CHARACTER_COMBINATIONS: Final = frozenset((
     '1l',
     '1I',
@@ -254,7 +283,7 @@ MAGIC_METHODS_BLACKLIST: Final = frozenset((
 #: List of magic methods that are not allowed to be generators.
 YIELD_MAGIC_METHODS_BLACKLIST: Final = ALL_MAGIC_METHODS.difference({
     # Allowed to be used with ``yield`` keyword:
-    '__call__',  # Fixes Issue:146
+    '__call__',
     '__iter__',
 })
 
@@ -266,6 +295,7 @@ ASYNC_MAGIC_METHODS_BLACKLIST: Final = ALL_MAGIC_METHODS.difference({
     '__anext__',
     '__aenter__',
     '__aexit__',
+    '__call__',
 })
 
 #: List of builtin classes that are allowed to subclass.
@@ -274,10 +304,19 @@ ALLOWED_BUILTIN_CLASSES: Final = frozenset((
     'object',
 ))
 
+#: List of builtins that we allow to shadow.
+BUILTINS_WHITELIST: Final = frozenset((
+    UNUSED_PLACEHOLDER,
+    'license',
+    'copyright',
+    'credits',
+))
+
 #: List of nested functions' names we allow to use.
 NESTED_FUNCTIONS_WHITELIST: Final = frozenset((
     'decorator',
     'factory',
+    'wrapper',
 ))
 
 #: List of allowed ``__future__`` imports.
@@ -396,24 +435,3 @@ ALIAS_NAMES_WHITELIST: Final = frozenset((
     'tf',
     'cv',
 ))
-
-# Internal variables
-# ==================
-
-# Please, do not touch values beyond this line!
-# ---------------------------------------------
-
-# They are not publicly documented since they are not used by the end user.
-# But, we still need them to be defined here.
-
-# Used as a default filename, when it is not passed by flake8:
-STDIN: Final = 'stdin'
-
-# Used to specify as a placeholder for `__init__`:
-INIT: Final = '__init__'
-
-# Used to determine when we are running on Windows:
-WINDOWS_OS: Final = 'nt'
-
-# Used as a placeholder for special `_` variable:
-UNUSED_PLACEHOLDER: Final = '_'

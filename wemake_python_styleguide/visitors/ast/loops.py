@@ -1,5 +1,6 @@
 import ast
 from collections import defaultdict
+from contextlib import suppress
 from typing import ClassVar, DefaultDict, List, Mapping, Sequence, Type, Union
 
 from typing_extensions import final
@@ -18,6 +19,7 @@ from wemake_python_styleguide.types import (
     AnyNodes,
 )
 from wemake_python_styleguide.violations.best_practices import (
+    InfiniteWhileLoopViolation,
     LambdaInsideLoopViolation,
     LoopVariableDefinitionViolation,
     YieldInComprehensionViolation,
@@ -62,26 +64,13 @@ class WrongComprehensionVisitor(base.BaseNodeVisitor):
         self._fors: DefaultDict[ast.AST, int] = defaultdict(int)
 
     def visit_comprehension(self, node: ast.comprehension) -> None:
-        """
-        Finds multiple ``if`` and ``for`` nodes inside the comprehension.
-
-        Raises:
-            MultipleIfsInComprehensionViolation
-            TooManyForsInComprehensionViolation
-
-        """
+        """Checks ``if`` and ``for`` nodes inside the comprehension."""
         self._check_ifs(node)
         self._check_fors(node)
         self.generic_visit(node)
 
     def visit_any_comprehension(self, node: AnyComprehension) -> None:
-        """
-        Finds incorrect patterns inside comprehensions.
-
-        Raises:
-            YieldInComprehensionViolation
-
-        """
+        """Finds incorrect patterns inside comprehensions."""
         self._check_contains_yield(node)
         self.generic_visit(node)
 
@@ -122,6 +111,14 @@ class WrongComprehensionVisitor(base.BaseNodeVisitor):
 class WrongLoopVisitor(base.BaseNodeVisitor):
     """Responsible for examining loops."""
 
+    _can_break_loop: ClassVar[AnyNodes] = (
+        ast.Break,
+        ast.Return,
+        ast.Raise,
+        # We only check for `try/except`, not `try/finally`:
+        ast.ExceptHandler,
+    )
+
     _containers: ClassVar[_ContainerSpec] = {
         ast.ListComp: ['elt'],
         ast.SetComp: ['elt'],
@@ -134,49 +131,40 @@ class WrongLoopVisitor(base.BaseNodeVisitor):
     }
 
     def visit_any_comp(self, node: AnyComprehension) -> None:
-        """
-        Checks all kinds of comprehensions.
-
-        Raises:
-            LambdaInsideLoopViolation
-
-        """
+        """Checks all kinds of comprehensions."""
         self._check_lambda_inside_loop(node)
         self.generic_visit(node)
 
     def visit_any_loop(self, node: AnyLoop) -> None:
-        """
-        Checks ``for`` and ``while`` loops.
-
-        Raises:
-            UselessLoopElseViolation
-            LambdaInsideLoopViolation
-            MultilineLoopViolation
-
-        """
+        """Checks ``for`` and ``while`` loops."""
         self._check_loop_needs_else(node)
         self._check_lambda_inside_loop(node)
         self._check_useless_continue(node)
         self._check_multiline_loop(node)
+        self._check_infinite_while_loop(node)
         self.generic_visit(node)
 
     def _check_loop_needs_else(self, node: AnyLoop) -> None:
-        if node.orelse and not loops.has_break(node):
+        if node.orelse and not loops.has_break(node, break_nodes=(ast.Break,)):
             self.add_violation(UselessLoopElseViolation(node))
 
     def _check_lambda_inside_loop(
         self,
         node: Union[AnyLoop, AnyComprehension],
     ) -> None:
-        container_names = self._containers.get(type(node), ())
-        for container in container_names:
-            body = getattr(node, container, [])
-            if not isinstance(body, list):
-                body = [body]
-
-            for subnode in body:
-                if walk.is_contained(subnode, ast.Lambda):
-                    self.add_violation(LambdaInsideLoopViolation(node))
+        for lambda_node in walk.get_subnodes_by_type(node, ast.Lambda):
+            arg_nodes = walk.get_subnodes_by_type(lambda_node, ast.arg)
+            body_nodes = walk.get_subnodes_by_type(lambda_node.body, ast.Name)
+            arguments = (
+                arg.arg
+                for arg in arg_nodes
+            )
+            body = (
+                subnode.id
+                for subnode in body_nodes
+            )
+            if not all(symbol in arguments for symbol in body):
+                self.add_violation(LambdaInsideLoopViolation(node))
 
     def _check_useless_continue(self, node: AnyLoop) -> None:
         nodes_at_line: DefaultDict[int, List[ast.AST]] = defaultdict(list)
@@ -192,16 +180,24 @@ class WrongLoopVisitor(base.BaseNodeVisitor):
     def _check_multiline_loop(self, node: AnyLoop) -> None:
         start_lineno = getattr(node, 'lineno', None)
 
-        if isinstance(node, ast.While):
-            node_to_check = node.test
-        else:
-            node_to_check = node.iter
-
+        node_to_check = node.test if isinstance(node, ast.While) else node.iter
         for sub_node in ast.walk(node_to_check):
             sub_lineno = getattr(sub_node, 'lineno', None)
             if sub_lineno is not None and sub_lineno > start_lineno:
                 self.add_violation(MultilineLoopViolation(node))
                 break
+
+    def _check_infinite_while_loop(self, node: AnyLoop) -> None:
+        if not isinstance(node, ast.While):
+            return
+
+        if loops.has_break(node, break_nodes=self._can_break_loop):
+            return
+
+        with suppress(ValueError):
+            evaled = ast.literal_eval(node.test)
+            if not isinstance(evaled, ast.Name) and bool(evaled):
+                self.add_violation(InfiniteWhileLoopViolation(node))
 
 
 @final
@@ -225,15 +221,7 @@ class WrongLoopDefinitionVisitor(base.BaseNodeVisitor):
     )
 
     def visit_any_for(self, node: AnyFor) -> None:
-        """
-        Ensures that ``for`` loop definitions are correct.
-
-        Raises:
-            LoopVariableDefinitionViolation
-            WrongLoopIterTypeViolation
-            ImplicitSumViolation
-
-        """
+        """Ensures that ``for`` loop definitions are correct."""
         self._check_variable_definitions(node.target)
         self._check_explicit_iter_type(node)
         self._check_implicit_sum(node)
@@ -241,13 +229,7 @@ class WrongLoopDefinitionVisitor(base.BaseNodeVisitor):
         self.generic_visit(node)
 
     def visit_comprehension(self, node: ast.comprehension) -> None:
-        """
-        Ensures that comprehension definitions are correct.
-
-        Raises:
-            LoopVariableDefinitionViolation
-
-        """
+        """Ensures that comprehension definitions are correct."""
         self._check_variable_definitions(node.target)
         self._check_explicit_iter_type(node)
         self.generic_visit(node)
@@ -295,13 +277,7 @@ class SyncForLoopVisitor(base.BaseNodeVisitor):
     """We use this visitor to check just sync ``for`` loops."""
 
     def visit_For(self, node: ast.For) -> None:
-        """
-        Checks for hidden patterns in sync loops.
-
-        Raises:
-            ImplicitItemsIteratorViolation
-
-        """
+        """Checks for hidden patterns in sync loops."""
         self._check_implicit_items(node)
         self.generic_visit(node)
 

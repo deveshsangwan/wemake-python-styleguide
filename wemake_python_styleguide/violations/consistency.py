@@ -1,19 +1,19 @@
 """
-These checks limit the Python's inconsistency.
+These checks limit Python's inconsistencies.
 
 We can do the same things differently in Python.
 For example, there are three ways to format a string.
 There are several ways to write the same number.
 
 We like our code to be consistent.
-It is easier to bare with your code base if you follow these rules.
+It is easier to work with your code base if you follow these rules.
 
 So, we choose a single way to do things.
 It does not mean that we choose the best way to do it.
-But, we value consistency more than being 100% right.
-And we are ready to suffer all trade-offs that might come.
+But, we value consistency more than being 100% right
+and we are ready to suffer all trade-offs that might come.
 
-Once again, these rules are highly subjective. But, we love them.
+Once again, these rules are highly subjective, but we love them.
 
 .. currentmodule:: wemake_python_styleguide.violations.consistency
 
@@ -82,6 +82,10 @@ Summary
    IterableUnpackingViolation
    LineCompriseCarriageReturnViolation
    FloatZeroViolation
+   UnpackingIterableToListViolation
+   RawStringNotNeededViolation
+   InconsistentComprehensionViolation
+   AssignToSliceViolation
 
 Consistency checks
 ------------------
@@ -145,6 +149,10 @@ Consistency checks
 .. autoclass:: IterableUnpackingViolation
 .. autoclass:: LineCompriseCarriageReturnViolation
 .. autoclass:: FloatZeroViolation
+.. autoclass:: UnpackingIterableToListViolation
+.. autoclass:: RawStringNotNeededViolation
+.. autoclass:: InconsistentComprehensionViolation
+.. autoclass:: AssignToSliceViolation
 
 """
 
@@ -159,7 +167,7 @@ from wemake_python_styleguide.violations.base import (
 @final
 class LocalFolderImportViolation(ASTViolation):
     """
-    Forbids to have imports relative to the current folder.
+    Forbid imports relative to the current folder.
 
     Reasoning:
         We should pick one style and stick to it.
@@ -188,10 +196,10 @@ class LocalFolderImportViolation(ASTViolation):
 @final
 class DottedRawImportViolation(ASTViolation):
     """
-    Forbids to use imports like ``import os.path``.
+    Forbid imports like ``import os.path``.
 
     Reasoning:
-        There too many different ways to import something.
+        There are too many ways to import something.
         We should pick one style and stick to it.
         We have decided to use the readable one.
 
@@ -217,11 +225,11 @@ class DottedRawImportViolation(ASTViolation):
 @final
 class UnicodeStringViolation(TokenizeViolation):
     """
-    Forbids to use ``u`` string prefix.
+    Forbid ``u`` string prefix.
 
     Reasoning:
-        We do not need this prefix since ``python2``.
-        But, it is still possible to find it inside the codebase.
+        We haven't needed this prefix since ``python2``,
+        but it is still possible to find it in a codebase.
 
     Solution:
         Remove this prefix.
@@ -246,7 +254,7 @@ class UnicodeStringViolation(TokenizeViolation):
 @final
 class UnderscoredNumberViolation(TokenizeViolation):
     """
-    Forbids to use underscores (``_``) in numbers.
+    Forbid underscores (``_``) in numbers.
 
     Reasoning:
         It is possible to write ``1000`` in three different ways:
@@ -281,7 +289,7 @@ class UnderscoredNumberViolation(TokenizeViolation):
 @final
 class PartialFloatViolation(TokenizeViolation):
     """
-    Forbids to use partial floats like ``.05`` or ``23.``.
+    Forbid partial floats like ``.05`` or ``23.``.
 
     Reasoning:
         Partial numbers are hard to read and they can be confused with
@@ -290,7 +298,7 @@ class PartialFloatViolation(TokenizeViolation):
         through the source code.
 
     Solution:
-        Use full versions with leading and starting zeros.
+        Use full versions with leading and trailing zeros.
 
     Example::
 
@@ -313,15 +321,17 @@ class PartialFloatViolation(TokenizeViolation):
 @final
 class FormattedStringViolation(ASTViolation):
     """
-    Forbids to use ``f`` strings.
+    Forbid ``f`` strings.
 
     Reasoning:
-        ``f`` strings loses context too often and they are hard to lint.
+        ``f`` strings implicitly rely on the context around them.
         Imagine that you have a string that breaks
         when you move it two lines above.
         That's not how a string should behave.
         Also, they promote a bad practice:
         putting your logic inside the template.
+        Moreover, they do two things at once:
+        declare a template and format it in a single action.
 
     Solution:
         Use ``.format()`` with indexed params instead.
@@ -331,12 +341,12 @@ class FormattedStringViolation(ASTViolation):
 
     Example::
 
-        # Wrong:
-        f'Result is: {2 + 2}'
-
         # Correct:
         'Result is: {0}'.format(2 + 2)
         'Hey {user}! How are you?'.format(user='sobolevn')
+
+        # Wrong:
+        f'Result is: {2 + 2}'
 
     .. versionadded:: 0.1.0
 
@@ -349,12 +359,19 @@ class FormattedStringViolation(ASTViolation):
 @final
 class RequiredBaseClassViolation(ASTViolation):
     """
-    Forbids to write classes without base classes.
+    Forbid writing classes without base classes.
+
+    Please, note that this rule has nothing to do with ``python2``.
+    We care only about consistency here.
 
     Reasoning:
         We just need to decide how to do it.
         We need a single and unified rule about base classes.
         We have decided to stick to the explicit base class notation.
+        Why? Because it is consistent with other use-cases.
+        When we have a base class ``A``, we write ``class MyClass(A):``.
+        When we have no base class, we have an implicit ``object`` base class.
+        So, we still use the same syntax: ``class MyClass(object):``.
 
     Solution:
         Add a base class.
@@ -367,9 +384,6 @@ class RequiredBaseClassViolation(ASTViolation):
         # Wrong:
         class Some: ...
 
-    See also:
-        https://google.github.io/styleguide/pyguide.html#39-classes
-
     .. versionadded:: 0.1.0
 
     """
@@ -381,7 +395,7 @@ class RequiredBaseClassViolation(ASTViolation):
 @final
 class MultipleIfsInComprehensionViolation(ASTViolation):
     """
-    Forbids to have multiple ``if`` statements inside list comprehensions.
+    Forbid multiple ``if`` statements inside list comprehensions.
 
     Reasoning:
         It is very hard to read multiple ``if`` statements inside
@@ -394,11 +408,11 @@ class MultipleIfsInComprehensionViolation(ASTViolation):
 
     Example::
 
+        # Correct:
+        nodes = [node for node in html if node not in {'b', 'i'}]
+
         # Wrong:
         nodes = [node for node in html if node != 'b' if node != 'i']
-
-        # Correct:
-        nodes = [node for node in html if node not in ('b', 'i')]
 
     .. versionadded:: 0.1.0
 
@@ -411,17 +425,20 @@ class MultipleIfsInComprehensionViolation(ASTViolation):
 @final
 class ConstantCompareViolation(ASTViolation):
     """
-    Forbids to have compares between two literals.
+    Forbid comparing between two literals.
 
     Reasoning:
         When two constants are compared it is typically an indication of a
-        mistake, since the Boolean value of the compare, will always be
+        mistake, since the Boolean value of the comparison, will always be
         the same.
 
     Solution:
-        Remove the constant compare and any associated dead code.
+        Remove the constant comparison and any associated dead code.
 
     Example::
+
+        # Correct:
+        do_something_else()
 
         # Wrong:
         if 60 * 60 < 1000:
@@ -429,29 +446,26 @@ class ConstantCompareViolation(ASTViolation):
         else:
             do_something_else()
 
-        # Correct:
-        do_something_else()
-
     .. versionadded:: 0.3.0
 
     """
 
-    error_template = 'Found constant compare'
+    error_template = 'Found constant comparison'
     code = 308
 
 
 @final
 class CompareOrderViolation(ASTViolation):
     """
-    Forbids comparison where argument doesn't come first.
+    Forbid comparisons where the argument doesn't come first.
 
     Reasoning:
         It is hard to read the code when
-        you have to shuffle ordering of the arguments all the time.
-        Bring consistency to the compare!
+        you have to shuffle the ordering of the arguments all the time.
+        Bring consistency to the comparison!
 
     Solution:
-        Refactor your compare expression, place the argument first.
+        Refactor your comparison expression, place the argument first.
 
     Example::
 
@@ -473,12 +487,12 @@ class CompareOrderViolation(ASTViolation):
 @final
 class BadNumberSuffixViolation(TokenizeViolation):
     """
-    Forbids to use capital ``X``, ``O``, ``B``, and ``E`` in numbers.
+    Forbid uppercase ``X``, ``O``, ``B``, and ``E`` in numbers.
 
     Reasoning:
         Octal, hex, binary and scientific notation suffixes could
-        be written in two possible notations: lowercase and uppercase.
-        Which brings confusion and decreases code consistency and readability.
+        be written in two possible notations: lowercase and uppercase
+        which brings confusion and decreases code consistency and readability.
         We enforce a single way to write numbers with suffixes:
         suffix with lowercase chars.
 
@@ -511,14 +525,14 @@ class BadNumberSuffixViolation(TokenizeViolation):
 @final
 class MultipleInCompareViolation(ASTViolation):
     """
-    Forbids comparison where multiple ``in`` checks.
+    Forbid comparisons with multiple ``in`` checks.
 
     Reasoning:
-        Using multiple ``in`` is unreadable.
+        Using multiple ``in`` checks is unreadable.
 
     Solution:
-        Refactor your compare expression to use several ``and`` conditions
-        or separate ``if`` statements in case it is appropriate.
+        Refactor your comparison expression to use several ``and`` conditions
+        or separate ``if`` statements in cases where it is appropriate.
 
     Example::
 
@@ -542,15 +556,15 @@ class MultipleInCompareViolation(ASTViolation):
 @final
 class UselessCompareViolation(ASTViolation):
     """
-    Forbids to have compares between the same variable.
+    Forbid comparisons of a variable to itself.
 
     Reasoning:
-        When the same variables are compared it is typically an indication
-        of a mistake, since the Boolean value of the compare will always be
+        When a variable is compared to itself, it is typically an indication
+        of a mistake since the Boolean value of the comparison will always be
         the same.
 
     Solution:
-        Remove the same variable compare and any associated dead code.
+        Remove the comparison and any associated dead code.
 
     Example::
 
@@ -567,23 +581,29 @@ class UselessCompareViolation(ASTViolation):
 
     """
 
-    error_template = 'Found compare between same variable'
+    error_template = 'Found comparison of a variable to itself'
     code = 312
 
 
 @final
 class MissingSpaceBetweenKeywordAndParenViolation(TokenizeViolation):
     """
-    Enforces to separate parenthesis from the keywords with spaces.
+    Enforce separation of parenthesis from keywords with spaces.
 
     Reasoning:
         Some people use ``return`` and ``yield`` keywords as functions.
         The same happened to good old ``print`` in Python2.
 
     Solution:
-        Insert space symbol between keyword and open paren.
+        Insert space symbol between the keyword and opening parenthesis.
 
     Example::
+
+        # Correct:
+        def func():
+            a = 1
+            del (a, b)
+            yield (1, 2, 3)
 
         # Wrong:
         def func():
@@ -592,24 +612,18 @@ class MissingSpaceBetweenKeywordAndParenViolation(TokenizeViolation):
             del(a, b)
             yield(1, 2, 3)
 
-        # Correct:
-        def func():
-            a = 1
-            del (a, b)
-            yield (1, 2, 3)
-
     .. versionadded:: 0.3.0
 
     """
 
-    error_template = 'Found parens right after a keyword'
+    error_template = 'Found parenthesis immediately after a keyword'
     code = 313
 
 
 @final
 class ConstantConditionViolation(ASTViolation):
     """
-    Forbids using ``if`` statements that use invalid conditionals.
+    Forbid using ``if`` statements that use invalid conditionals.
 
     Reasoning:
         When invalid conditional arguments are used
@@ -631,14 +645,14 @@ class ConstantConditionViolation(ASTViolation):
 
     """
 
-    error_template = 'Found conditional that always evaluates to same result'
+    error_template = 'Found conditional that always evaluates the same'
     code = 314
 
 
 @final
 class ObjectInBaseClassesListViolation(ASTViolation):
     """
-    Forbids extra ``object`` in parent classes list.
+    Forbid extra ``object`` in parent classes list.
 
     Reasoning:
         We should allow object only when
@@ -669,14 +683,14 @@ class ObjectInBaseClassesListViolation(ASTViolation):
 @final
 class MultipleContextManagerAssignmentsViolation(ASTViolation):
     """
-    Forbids multiple assignment targets for context managers.
+    Forbid multiple assignment targets for context managers.
 
     Reasoning:
         It is hard to distinguish whether ``as`` should unpack into
-        tuple or we are just using two context managers.
+        a tuple or if we are just using two context managers.
 
     Solution:
-        Use several context managers. Or explicit brackets.
+        Use several context managers or explicit brackets.
 
     Example::
 
@@ -703,7 +717,7 @@ class MultipleContextManagerAssignmentsViolation(ASTViolation):
 @final
 class ParametersIndentationViolation(ASTViolation):
     """
-    Forbids to use incorrect parameters indentation.
+    Forbid incorrect indentation for parameters.
 
     Reasoning:
         It is really easy to spoil your perfect, readable code with
@@ -779,17 +793,17 @@ class ParametersIndentationViolation(ASTViolation):
 @final
 class ExtraIndentationViolation(TokenizeViolation):
     """
-    Forbids to use extra indentation.
+    Forbid extra indentation.
 
     Reasoning:
         You can use extra indentation for lines of code.
-        Python allows you to do that in case you will keep the indentation
-        level equal for this specific node.
-        But, that's insane!
+        Python allows you to do that in case you want to keep the
+        indentation level equal for this specific node,
+        but that's insane!
 
     Solution:
         We should stick to 4 spaces for an indentation block.
-        Each next block should be indented by just 4 extra spaces.
+        Each next block level should be indented by just 4 extra spaces.
 
     Example::
 
@@ -820,10 +834,10 @@ class ExtraIndentationViolation(TokenizeViolation):
 @final
 class WrongBracketPositionViolation(TokenizeViolation):
     """
-    Forbids to have brackets in the wrong position.
+    Forbid brackets in the wrong position.
 
     Reasoning:
-        You can do bizzare things with bracket positioning in python.
+        You can do bizarre things with bracket positioning in python.
         We require all brackets to be consistent.
 
     Solution:
@@ -873,7 +887,7 @@ class WrongBracketPositionViolation(TokenizeViolation):
 @final
 class MultilineFunctionAnnotationViolation(ASTViolation):
     """
-    Forbids to use multi-line function type annotations.
+    Forbid multi-line function type annotations.
 
     Reasoning:
         Functions with multi-line type annotations are unreadable.
@@ -907,13 +921,13 @@ class MultilineFunctionAnnotationViolation(ASTViolation):
 @final
 class UppercaseStringModifierViolation(TokenizeViolation):
     """
-    Forbids to use uppercase string modifiers.
+    Forbid uppercase string modifiers.
 
     Reasoning:
         String modifiers should be consistent.
 
     Solution:
-        Use lowercase modifiers.
+        Use lowercase string modifiers.
 
     Example::
 
@@ -936,7 +950,7 @@ class UppercaseStringModifierViolation(TokenizeViolation):
 @final
 class WrongMultilineStringViolation(TokenizeViolation):
     '''
-    Forbids to use triple quotes for singleline strings.
+    Forbid triple quotes for singleline strings.
 
     Reasoning:
         String quotes should be consistent.
@@ -972,7 +986,7 @@ class WrongMultilineStringViolation(TokenizeViolation):
 @final
 class ModuloStringFormatViolation(ASTViolation):
     """
-    Forbids to use ``%`` formatting on strings.
+    Forbid ``%`` formatting on strings.
 
     We check for string formatting. We try not to issue false positives.
     It is better for us to ignore a real (but hard to detect) case,
@@ -997,7 +1011,12 @@ class ModuloStringFormatViolation(ASTViolation):
         'some string', 'your name: {0}', 'data: {data}'
 
         # Wrong:
-       'my name is: %s', 'data: %(data)d'
+        'my name is: %s', 'data: %(data)d'
+
+    It might be a good idea to disable this rule
+    and switch to ``flake8-pep3101`` in case your project
+    has a lot of false-positives due
+    to some specific string chars that uses ``%`` a lot.
 
     See also:
         https://github.com/gforcada/flake8-pep3101
@@ -1016,11 +1035,12 @@ class ModuloStringFormatViolation(ASTViolation):
 @final
 class InconsistentReturnViolation(ASTViolation):
     """
-    Enforces to have consistent ``return`` statements.
+    Enforce consistent ``return`` statements.
 
     Rules are:
-    1. if any ``return`` has a value, all ``return`` nodes should have a value
-    2. do not place ``return`` without value at the end of a function
+    1. If any ``return`` has a value, all ``return`` nodes should have a value
+    2. Do not place ``return`` without a value at the end of a function
+    3. Do not use ``return None`` where just ``return`` is good enough
 
     This rule respects ``mypy`` style of placing ``return`` statements.
     There should be no conflict with these two checks.
@@ -1049,6 +1069,7 @@ class InconsistentReturnViolation(ASTViolation):
             return 1
 
     .. versionadded:: 0.7.0
+    .. versionchanged:: 0.16.0
 
     """
 
@@ -1059,10 +1080,11 @@ class InconsistentReturnViolation(ASTViolation):
 @final
 class InconsistentYieldViolation(ASTViolation):
     """
-    Enforces to have consistent ``yield`` statements.
+    Enforce consistent ``yield`` statements.
 
     Rules are:
     1. if any ``yield`` has a value, all ``yield`` nodes should have a value
+    2. Use ``yield`` instead of ``yield None`` where possible
 
     This rule respects ``mypy`` style of placing ``yield`` statements.
     There should be no conflict with these two checks.
@@ -1090,6 +1112,7 @@ class InconsistentYieldViolation(ASTViolation):
             yield 1
 
     .. versionadded:: 0.7.0
+    .. versionchanged:: 0.16.0
 
     """
 
@@ -1100,12 +1123,12 @@ class InconsistentYieldViolation(ASTViolation):
 @final
 class ImplicitStringConcatenationViolation(TokenizeViolation):
     """
-    Forbids to use implicit string concatenation.
+    Forbid implicit string concatenation.
 
     Reasoning:
         This is error-prone, since you can possibly miss a comma
-        in a collection of string and get an implicit concatenation.
-        And because there are different and safe ways to do the same thing
+        in a collection of strings and get an implicit concatenation.
+        And because there are safer ways to do the same thing
         it is better to use them instead.
 
     Solution:
@@ -1130,15 +1153,15 @@ class ImplicitStringConcatenationViolation(TokenizeViolation):
 @final
 class UselessContinueViolation(ASTViolation):
     """
-    Forbids to use meaningless ``continue`` node in loops.
+    Forbid meaningless ``continue`` in loops.
 
     Reasoning:
-        Placing this keyword in the end of any loop won't make any difference
+        Placing this keyword at the end of any loop won't make any difference
         to your code. And we prefer not to have meaningless
         constructs in our code.
 
     Solution:
-        Remove useless ``continue`` node from the loop.
+        Remove useless ``continue`` from the loop.
 
     Example::
 
@@ -1174,12 +1197,12 @@ class UselessContinueViolation(ASTViolation):
 @final
 class UselessNodeViolation(ASTViolation):
     """
-    Forbids to use meaningless nodes.
+    Forbid meaningless nodes.
 
     Reasoning:
         Some nodes might be completely useless. They will literally do nothing.
         Sometimes they are hard to find, because this situation can be caused
-        by a recent refactoring or just by acedent.
+        by a recent refactoring or just by accident.
         This might be also an overuse of syntax.
 
     Solution:
@@ -1202,7 +1225,7 @@ class UselessNodeViolation(ASTViolation):
 @final
 class UselessExceptCaseViolation(ASTViolation):
     """
-    Forbids to use meaningless ``except`` cases.
+    Forbid meaningless ``except`` cases.
 
     Reasoning:
         Using ``except`` cases that just reraise the same exception
@@ -1222,6 +1245,11 @@ class UselessExceptCaseViolation(ASTViolation):
             sentry.log()
             raise ValueError()
 
+        try:
+            ...
+        except ValueError as exc:
+            raise CustomReadableException from exc
+
         # Wrong:
         try:
             ...
@@ -1239,7 +1267,7 @@ class UselessExceptCaseViolation(ASTViolation):
 @final
 class UselessOperatorsViolation(ASTViolation):
     """
-    Forbids the use of unnecessary operators in your code.
+    Forbid unnecessary operators in your code.
 
     You can write: ``5.4`` and ``+5.4``. There's no need to use the second
     version. Similarly ``--5.4``, ``---5.4``, ``not not foo``, and ``~~42``
@@ -1277,15 +1305,15 @@ class UselessOperatorsViolation(ASTViolation):
 @final
 class InconsistentReturnVariableViolation(ASTViolation):
     """
-    Forbids local variable that are only used in ``return`` statements.
+    Forbid local variables that are only used in ``return`` statements.
 
-    We also allow cases when variable is assigned,
-    then there are some other statements without direct variable access,
+    We also allow cases when a variable is assigned,
+    then there are some other statements without direct variable access
     and the variable is returned.
     We reserve this use-case to be able
     to do some extra work before the function returns.
 
-    We also allow to return partial, sorted,
+    We also allow the return of partial, sorted,
     or modified tuple items that are defined just above.
 
     Reasoning:
@@ -1323,7 +1351,7 @@ class InconsistentReturnVariableViolation(ASTViolation):
 @final
 class WalrusViolation(ASTViolation):
     """
-    Forbids local variable that are only used in ``return`` statements.
+    Forbid local variable that are only used in ``return`` statements.
 
     This violation can only be thrown on ``python3.8+``.
 
@@ -1358,15 +1386,15 @@ class WalrusViolation(ASTViolation):
 @final
 class ImplicitComplexCompareViolation(ASTViolation):
     """
-    Forbids to have implicit complex compare expressions.
+    Forbid implicit complex comparison expressions.
 
     Reasoning:
-        Two compares in python that are joined with ``and`` operator
-        mean that you indeed have a complex compare with tree operators.
+        Two comparisons in python that are joined with ``and`` operator
+        mean that you have a complex comparison with tree operators.
 
     Solution:
-        Refactor your compare without ``and`` but with the third operator.
-        Notice, that you might have to change the ordering.
+        Refactor your comparison without ``and`` but with the third operator.
+        Notice that you might have to change the ordering.
 
     Example::
 
@@ -1389,17 +1417,17 @@ class ImplicitComplexCompareViolation(ASTViolation):
 @final
 class ReversedComplexCompareViolation(ASTViolation):
     """
-    Forbids to have reversed order complex compare expressions.
+    Forbid reversed order complex comparison expressions.
 
     Reasoning:
-        Compares where comparators start from the lowest element
+        Comparisons where comparators start from the lowest element
         are easier to read than one that start from the biggest one.
         It is also possible to write the same expression
-        in two separate way, which is incosistent.
+        in two separate way, which is inconsistent.
 
     Solution:
-        Reverse the order, so the smallest element comes the first
-        and the biggest one comes the last.
+        Reverse the order, so the smallest element comes first
+        and the biggest one comes last.
 
     Example::
 
@@ -1416,13 +1444,13 @@ class ReversedComplexCompareViolation(ASTViolation):
     """
 
     code = 334
-    error_template = 'Found reversed complex compare'
+    error_template = 'Found reversed complex comparison'
 
 
 @final
 class WrongLoopIterTypeViolation(ASTViolation):
     """
-    Forbids to use wrong ``for`` loop iter targets.
+    Forbid wrong ``for`` loop iter targets.
 
     We forbid to use:
 
@@ -1435,8 +1463,8 @@ class WrongLoopIterTypeViolation(ASTViolation):
     Reasoning:
         Using lists, dicts, and sets do not make much sense.
         You can use tuples instead.
-        Using comprehensions implicitly create a two level loops,
-        that are hard to read and deal with.
+        Using comprehensions implicitly creates a two level loop,
+        that is hard to read and deal with.
 
     Solution:
         Use tuples to create explicit iterables for ``for`` loops.
@@ -1464,13 +1492,13 @@ class WrongLoopIterTypeViolation(ASTViolation):
 @final
 class ExplicitStringConcatViolation(ASTViolation):
     """
-    Forbids explicit string concat in favour of ``.format`` method.
+    Forbid explicit string concatanation in favour of ``.format`` method.
 
-    However, we still allow multiline string concat
+    However, we still allow multiline string concatanation
     as a way to write long strings that does not fit the 80-chars rule.
 
     Reasoning:
-        When formating strings one must use ``.format``
+        When formatting strings one must use ``.format``
         and not any other formatting methods like ``%``, ``+``, or ``f``.
         This is done for consistency reasons.
 
@@ -1490,20 +1518,20 @@ class ExplicitStringConcatViolation(ASTViolation):
     """
 
     code = 336
-    error_template = 'Found explicit string concat'
+    error_template = 'Found explicit string concatenation'
 
 
 @final
 class MultilineConditionsViolation(ASTViolation):
     """
-    Forbids multiline conditions.
+    Forbid multiline conditions.
 
     Reasoning:
-        This way of writing conditions hides the inner complexity this line has.
-        And it decreases readability of the code.
+        This way of writing conditions hides the inner complexity this line has
+        and it decreases readability of the code.
 
     Solution:
-        Divide multiline conditions to some ``if`` condition. Or use variables.
+        Divide multiline conditions to some ``if`` condition or use variables.
 
     Example::
 
@@ -1511,7 +1539,6 @@ class MultilineConditionsViolation(ASTViolation):
         if isinstance(node.test, ast.UnaryOp):
             if isinstance(node.test.op, ast.Not):
                 ...
-
 
         # Wrong:
         if isinstance(node.test, ast.UnaryOp) and isinstance(
@@ -1533,7 +1560,7 @@ class MultilineConditionsViolation(ASTViolation):
 @final
 class WrongMethodOrderViolation(ASTViolation):
     """
-    Forbids to have incorrect order of methods inside a class.
+    Forbid incorrect order of methods inside a class.
 
     We follow the same ordering:
 
@@ -1566,16 +1593,16 @@ class WrongMethodOrderViolation(ASTViolation):
 @final
 class NumberWithMeaninglessZeroViolation(TokenizeViolation):
     """
-    Forbids to use meaningless zeros.
+    Forbid meaningless zeros.
 
-    We discorauge using meaningless zeros in
+    We discourage using meaningless zeros in
     float, binary, octal, hex, and exponential numbers.
 
     Reasoning:
         There are ~infinite ways to write these numbers
         by adding meaningless leading zeros to the number itself.
         ``0b1`` is the same as ``0b01`` and ``0b001``.
-        How a language can be called consistent
+        How can a language be called consistent
         if you can write numbers in an infinite ways?
         It hurts readability and understanding of your code.
 
@@ -1601,7 +1628,7 @@ class NumberWithMeaninglessZeroViolation(TokenizeViolation):
 @final
 class PositiveExponentViolation(TokenizeViolation):
     """
-    Forbids to extra ``+`` signs in the exponent.
+    Forbid extra ``+`` signs in the exponent.
 
     Reasoning:
         Positive exponent is positive by default,
@@ -1630,7 +1657,7 @@ class PositiveExponentViolation(TokenizeViolation):
 @final
 class WrongHexNumberCaseViolation(TokenizeViolation):
     """
-    Forbids to use letters as hex numbers.
+    Forbid letters as hex numbers.
 
     Reasoning:
         One can write ``0xA`` and ``0xa`` which is inconsistent.
@@ -1658,10 +1685,10 @@ class WrongHexNumberCaseViolation(TokenizeViolation):
 @final
 class ImplicitRawStringViolation(TokenizeViolation):
     r"""
-    Forbids to use ``\\`` escape sequences inside regular strings.
+    Forbid ``\\`` escape sequences inside regular strings.
 
     Reasoning:
-        It is hard to read escape sequencse inside regular strings,
+        It is hard to read escape sequences inside regular strings,
         because they use ``\\`` double backslash for a single character escape.
 
     Solution:
@@ -1687,7 +1714,7 @@ class ImplicitRawStringViolation(TokenizeViolation):
 @final
 class BadComplexNumberSuffixViolation(TokenizeViolation):
     """
-    Forbids to use uppercase complex number suffix.
+    Forbid uppercase complex number suffix.
 
     Reasoning:
         Numbers should be consistent.
@@ -1714,16 +1741,16 @@ class BadComplexNumberSuffixViolation(TokenizeViolation):
 @final
 class ZeroDivisionViolation(ASTViolation):
     """
-    Forbids to explicitly divide by zero.
+    Forbid explicit division (or modulo) by zero.
 
     Reasoning:
-        This will just throw ``ZeroDivisionError``
-        in case that's what you need: just throw it.
-        No need to use undefined meth behaviours.
+        This will just throw ``ZeroDivisionError``.
+        If that's what you need: just throw it.
+        No need to use undefined math behaviours.
         Or it might be just a typo / mistake, then fix it.
 
     Solution:
-        Use ``ZeroDivisionError`` or fix your number not to be ``0``.
+        Use ``ZeroDivisionError`` or make your number something besides ``0``.
 
     Example::
 
@@ -1732,8 +1759,10 @@ class ZeroDivisionViolation(ASTViolation):
 
         # Wrong:
         1 / 0
+        1 % 0
 
     .. versionadded:: 0.12.0
+    .. versionchanged: 0.15.0
 
     """
 
@@ -1744,17 +1773,19 @@ class ZeroDivisionViolation(ASTViolation):
 @final
 class MeaninglessNumberOperationViolation(ASTViolation):
     """
-    Forbids to use meaningless math operations with ``0`` and ``1``.
+    Forbid meaningless math operations with ``0`` and ``1``.
 
     Reasoning:
-        Adding and substracting zero does not change the value.
+        Adding and subtracting zero does not change the value.
         There's no need to do that.
-        Multipling by zero is also redundant:
+        Multiplying by zero is also redundant:
         it can be replaced with explicit ``0`` assign.
         Multiplying and dividing by ``1`` is also meaningless.
+        Likewise, using ``|`` or ``^`` with ``0``, and using
+        the ``%`` operator with ``1`` are unnecessary.
 
     Solution:
-        Remove useless zero operations.
+        Remove useless operations.
 
     Example::
 
@@ -1762,13 +1793,18 @@ class MeaninglessNumberOperationViolation(ASTViolation):
         number = 1
         zero = 0
         one = 1
+        three = 3
 
         # Wrong:
         number = 1 + 0 * 1
         zero = some * 0 / 1
         one = some ** 0 ** 1
+        three = 3 ^ 0
+        three = 3 | 0
+        three = 3 % 1
 
     .. versionadded:: 0.12.0
+    .. versionchanged:: 0.15.0
 
     """
 
@@ -1779,7 +1815,7 @@ class MeaninglessNumberOperationViolation(ASTViolation):
 @final
 class OperationSignNegationViolation(ASTViolation):
     """
-    Forbids to have double minus operations.
+    Forbid double minus operations.
 
     Reasoning:
         Having two operations is harder than having just one.
@@ -1814,7 +1850,7 @@ class OperationSignNegationViolation(ASTViolation):
 @final
 class VagueImportViolation(ASTViolation):
     """
-    Forbids imports that may cause confusion outside of the module.
+    Forbid imports that may cause confusion outside of the module.
 
     Names that we forbid to import:
 
@@ -1826,7 +1862,7 @@ class VagueImportViolation(ASTViolation):
         See ``datetime.*`` in code? You know that it's from datetime.
         See ``BaseView`` in a Django project? You know where it is from.
         See ``loads``? It can be anything: ``yaml``, ``toml``, ``json``, etc.
-        We are also enforcing consitency with our naming too-short rules here.
+        We are also enforcing consistency with our naming too-short rules here.
 
     Solution:
         Use package level imports or import aliases.
@@ -1857,10 +1893,10 @@ class VagueImportViolation(ASTViolation):
 @final
 class LineStartsWithDotViolation(TokenizeViolation):
     """
-    Forbids to start lines with a dot.
+    Forbid starting lines with a dot.
 
     Reasoning:
-        We enforce strict consitency rules about how to break lines.
+        We enforce strict consistency rules about how to break lines.
         We also enforce strict rules about multi-line parameters.
         Starting new lines with the dot means that this rule is broken.
 
@@ -1878,7 +1914,7 @@ class LineStartsWithDotViolation(TokenizeViolation):
             ...,
         )
 
-        # Wrong
+        # Wrong:
         some = (
             MyModel.objects.filter(...)
                 .exclude(...)
@@ -1896,7 +1932,7 @@ class LineStartsWithDotViolation(TokenizeViolation):
 @final
 class RedundantSubscriptViolation(ASTViolation):
     """
-    Forbids the use of redundant components in a subscript's slice.
+    Forbid redundant components in a subscript's slice.
 
     Reasoning:
         We do it for consistency reasons.
@@ -1947,7 +1983,7 @@ class AugmentedAssignPatternViolation(ASTViolation):
 @final
 class UnnecessaryLiteralsViolation(ASTViolation):
     """
-    Forbids the use of unnecessary literals in your code.
+    Forbid unnecessary literals in your code.
 
     Reasoning:
         We discourage using primitive calls to get default type values.
@@ -1975,7 +2011,7 @@ class UnnecessaryLiteralsViolation(ASTViolation):
 @final
 class MultilineLoopViolation(ASTViolation):
     """
-    Forbids multiline loops.
+    Forbid multiline loops.
 
     Reasoning:
         It decreased the readability of the code.
@@ -2008,13 +2044,13 @@ class MultilineLoopViolation(ASTViolation):
 @final
 class IncorrectYieldFromTargetViolation(ASTViolation):
     """
-    Forbids to use ``yield from`` with several nodes.
+    Forbid ``yield from`` with several nodes.
 
     We allow to ``yield from`` tuples,
     names, attributes, calls, and subscripts.
 
     Reasoning:
-        We enforce consitency when yielding values
+        We enforce consistency when yielding values
         from tuple instead of any other types.
         It also might be an error when you try to ``yield from`` something
         that is not iterable.
@@ -2042,14 +2078,14 @@ class IncorrectYieldFromTargetViolation(ASTViolation):
 @final
 class ConsecutiveYieldsViolation(ASTViolation):
     """
-    Forbids to have consecutive ``yield`` expressions.
+    Forbid consecutive ``yield`` expressions.
 
     We raise this violation when we find at least
     two consecutive ``yield`` expressions.
 
     Reasoning:
         One can write multiple ``yield`` nodes in a row.
-        That's incosistent. Because we have ``yield from`` form.
+        That's inconsistent. Because we have ``yield from`` form.
 
     Solution:
         It can be easily changed to ``yield from (...)`` format.
@@ -2065,7 +2101,7 @@ class ConsecutiveYieldsViolation(ASTViolation):
 @final
 class BracketBlankLineViolation(TokenizeViolation):
     """
-    Forbids useless blank lines before and after brackets.
+    Forbid useless blank lines before and after brackets.
 
     Reasoning:
         We do this for consistency.
@@ -2100,13 +2136,13 @@ class BracketBlankLineViolation(TokenizeViolation):
 @final
 class IterableUnpackingViolation(ASTViolation):
     """
-    Forbids unnecessary iterable unpacking.
+    Forbid unnecessary iterable unpacking.
 
     Reasoning:
         We do this for consistency.
 
     Solution:
-        Do not use iterables unpacking, when it's not necessary.
+        Do not use iterable unpacking when it's not necessary.
 
     Example::
 
@@ -2131,7 +2167,7 @@ class IterableUnpackingViolation(ASTViolation):
 @final
 class LineCompriseCarriageReturnViolation(TokenizeViolation):
     r"""
-    Forbids to use ``\r`` (carriage return) in line breaks.
+    Forbid using ``\r`` (carriage return) in line breaks.
 
     Reasoning:
         We enforce Unix-style newlines.
@@ -2152,7 +2188,7 @@ class LineCompriseCarriageReturnViolation(TokenizeViolation):
 @final
 class FloatZeroViolation(TokenizeViolation):
     """
-    Forbids to use float zeros: ``0.0``.
+    Forbid using float zeros: ``0.0``.
 
     Reasoning:
         Float zeros can be used as variable values which may lead to
@@ -2177,3 +2213,136 @@ class FloatZeroViolation(TokenizeViolation):
 
     code = 358
     error_template = 'Found a float zero (0.0)'
+
+
+@final
+class UnpackingIterableToListViolation(ASTViolation):
+    """
+    Forbids to unpack iterable objects to lists.
+
+    Reasoning:
+        We do this for consistency.
+
+    Solution:
+        Do not unpack iterables to lists, use tuples for that.
+
+    Example::
+
+        # Correct:
+        first, second = (7, 4)
+        first, *iterable = other_iterable
+
+        # Wrong:
+        [first, second] = (7, 4)
+        [first, *iterable] = other_iterable
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found an iterable unpacking to list'
+    code = 359
+
+
+@final
+class RawStringNotNeededViolation(TokenizeViolation):
+    r"""
+    Forbid the use of raw strings when there is no backslash in the string.
+
+    Reasoning:
+        Raw string are only needed when dealing with ``\`` in the string.
+
+    Solution:
+        Do not prefix the string with ``r``. Use a normal string instead.
+
+    Example::
+
+        # Correct:
+        r'This is a correct use \n'
+
+        # Wrong:
+        r'This string should not be prefixed with r.'
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found an unnecessary use of a raw string: {0}'
+    code = 360
+
+
+@final
+class InconsistentComprehensionViolation(TokenizeViolation):
+    """
+    Forbids inconsistent newlines in comprehensions.
+
+    Reasoning:
+        We do this for consistency.
+
+    Solution:
+        Either place comprehension on a single line or ensure that action,
+        for loops, and condition are all on different lines.
+
+    Example::
+
+        # Correct:
+        list = [some(number) for number in numbers]
+
+        list = [
+           some(number)
+           for numbers in matrix
+           for number in numbers
+           if number > 0
+        ]
+
+        # Wrong:
+        list = [
+            some(number) for number in numbers
+            if number > 0
+        ]
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found an inconsistently structured comprehension'
+    code = 361
+
+
+@final
+class AssignToSliceViolation(ASTViolation):
+    """
+    Forbid assignment to a subscript slice.
+
+    Reasoning:
+        Assignment to a slice may lead to a list changing its size
+        implicitly and strangely which makes it hard to spot bugs.
+
+    Solution:
+        Use explicit index assignment in place of slice assignment.
+
+    Why you may disable or inline-ignore this rule?
+
+    The quite common and useful example which violates this rule
+    is inplace list replacement via ``[:]`` - this helps
+    to keep the same object reference while it content could be completely
+    erased or replaced with the new one.
+
+    One more thing: slice assignment is the only way
+    for inplace array multiple replacement when you need that.
+
+    Example::
+
+        # Correct:
+        a[5] = 1
+
+        # Wrong:
+        a[1:3] = [1, 2]
+        a[slice(1)] = [1, 3]
+
+    .. versionadded:: 0.15.0
+
+    """
+
+    error_template = 'Found assignment to a subscript slice'
+    code = 362

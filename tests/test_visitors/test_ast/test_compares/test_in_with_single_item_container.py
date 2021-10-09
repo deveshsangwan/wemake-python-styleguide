@@ -40,7 +40,7 @@ def test_single_item_container(
     assert_errors(
         visitor,
         [InCompareWithSingleItemContainerViolation],
-        ignored_types=(WrongInCompareTypeViolation,),
+        ignored_types=WrongInCompareTypeViolation,
     )
 
 
@@ -57,7 +57,7 @@ def test_single_item_container(
         marks=pytest.mark.skipif(not PY38, reason='walrus appeared in 3.8'),
     ),
 ])
-def test_multi_item_contrainer(
+def test_multi_item_container(
     assert_errors,
     parse_ast_tree,
     code,
@@ -70,8 +70,4 @@ def test_multi_item_contrainer(
     visitor = InCompareSanityVisitor(default_options, tree=tree)
     visitor.run()
 
-    assert_errors(
-        visitor,
-        [],
-        ignored_types=(WrongInCompareTypeViolation,),
-    )
+    assert_errors(visitor, [], ignored_types=WrongInCompareTypeViolation)

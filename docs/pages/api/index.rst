@@ -31,13 +31,13 @@ Philosophy
 ----------
 
 1. Done is better than perfect
-2. However, we pursuit perfect software
+2. However, we pursue perfect software
 3. False negatives over false positives
 4. If you cannot sustain your promise - do not promise
 5. Code must be written for people to read,
    and only incidentally for machines to execute
 6. Value consistency over syntax-ish readability
-7. Consistent code is more readable then inconsistent
+7. Consistent code is more readable than inconsistent
 8. Do not force people to choose, they will make mistakes
 9. Made choices must be respected
 
@@ -65,10 +65,15 @@ to understand how all components are bound together.
       Visitor->>Violation: Visitors raise violations when they find bad code
       Violation-->>flake8: Raised violations are shown to user by flake8
 
+High-level overview of our codebase:
+
+.. image:: https://raw.githubusercontent.com/wemake-services/wemake-python-styleguide/master/docs/_static/code-diagram.svg
+   :alt: Code organization
+
 We use a `layered architecture <https://import-linter.readthedocs.io/>`_
 that follows this contract:
 
-.. literalinclude :: ../../../.importlinter
+.. literalinclude:: ../../../.importlinter
    :language: ini
 
 Contributing

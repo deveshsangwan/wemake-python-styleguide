@@ -4,6 +4,7 @@
 #
 # This file can be modified at any time by the project lead
 # without any notices. And it is not ever a breaking change.
+# This file is included into wemake-preset.
 
 ["setup.cfg".flake8]
 format = "wemake"
@@ -12,6 +13,9 @@ show-source = true
 # Plugins:
 max-line-length = 80
 max-complexity = 6
+
+# darglint:
+docstring-style = "numpy"
 
 # Violations:
 ignore = "D100,D104,D401,W504,RST303,RST304,DAR103,DAR203"
